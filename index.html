@@ -3,7 +3,7 @@
      SPDX-License-Identifier: GPL-3.0-or-later -->
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Minimig config editor</title>
-<meta name="claude:search" content="An editor for the Minimig.cfg files of the Amiga core on MiSTer FPGA and MiSTer Pi. Open a cfg or start from a preset, choose processor, memory, chipset, drives, video and sound, see the MiSTer menu live, and save the finished file. Styled like a 1990s Amiga demo with copper bars, stars and a sine scroller. Also known as a MiSTer Amiga config generator.">
+<meta name="claude:search" content="An editor for the Minimig.cfg and BigMig.cfg files of the Amiga cores on MiSTer FPGA and MiSTer Pi. Open a cfg or start from a preset, choose processor, memory, chipset, drives, video and sound, see the MiSTer menu live, and save the finished file. Styled like a 1990s Amiga demo with copper bars, stars and a sine scroller. Also known as a MiSTer Amiga config generator.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Exo+2:wght@400;600;800&display=swap">
 <style>
 :root{--bg:#070b2a;--deep:#040617;--pan:#101a4c;--line:#3357b8;--ink:#fff;--soft:#b9ccff;--gold:#ffce3d;--red:#ff4a3d;--sky:#5fb0ff;--ok:#7fe3a0;--px:"Press Start 2P",ui-monospace,monospace}
@@ -27,6 +27,8 @@ header h1{position:absolute;left:0;right:0;top:clamp(62px,4vw,66px);margin:0;tex
 #say{margin:0;padding-block:12px 0;min-height:36px;color:var(--soft)}#say.bad{color:#ff9d94;font-weight:600}
 h2{font:800 22px/1.2 "Exo 2",sans-serif;margin:0 0 12px}
 .pre{display:grid;grid-template-columns:minmax(150px,1.5fr) repeat(8,minmax(0,1fr));gap:8px;margin-block:10px 22px}
+.mach{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:6px 0 14px}.mach button{min-height:64px;padding:8px 16px;text-align:left;background:var(--deep);border:2px solid var(--line)}.mach b{display:block;font:400 clamp(13px,1.6vw,18px)/1.5 var(--px)}.mach span{color:var(--soft);font-size:15px}.mach button:hover{background:#1c2d78}.mach [aria-pressed=true]{background:#1c49c9;border-color:#fff}.mach [aria-pressed=true] span{color:#fff}
+.about{margin:0 0 14px}.about a{color:var(--gold)}
 .pre button{padding:6px 8px;background:var(--pan);border:1px solid var(--line);min-height:58px;line-height:1.2;font-weight:600}
 .pre button:hover{background:#1c2d78}.pre button[aria-pressed=true]{background:#fff;color:#0b1244}
 main{display:grid;grid-template-columns:minmax(0,470px) minmax(0,1fr);gap:28px;align-items:start;padding-bottom:40px}
@@ -65,9 +67,10 @@ ol{margin:0;padding-left:1.3em}ol li{padding:4px 0}
 #hex b{color:#000;background:var(--gold)}#hex em{color:var(--sky);font-style:normal}
 .wide{grid-column:1/-1}
 footer{background:#000;padding-block:22px;color:var(--soft);font-size:15px}footer a{color:var(--sky)}
-.drop::after{content:"Drop your Minimig.cfg";position:fixed;inset:12px;z-index:9;display:grid;place-items:center;background:#070b2aee;border:4px dashed var(--gold);font:clamp(14px,3vw,28px) var(--px)}
+.drop::after{content:"Drop your cfg";position:fixed;inset:12px;z-index:9;display:grid;place-items:center;background:#070b2aee;border:4px dashed var(--gold);font:clamp(14px,3vw,28px) var(--px)}
 @media(max-width:1100px){.pre{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}@media(max-width:480px){.pre{grid-template-columns:repeat(2,minmax(0,1fr))}#p0{grid-column:1/-1}}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.left{position:static}.bar{position:static}.low .w{grid-template-columns:minmax(0,1fr)}.sp{display:none}}
+.pre.four{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:700px){.pre.four{grid-template-columns:repeat(2,minmax(0,1fr))}.pre.four #p0{grid-column:auto}}
 </style></head><body>
 <header><canvas id="demo" aria-hidden="true"></canvas><h1>Minimig config editor</h1><button id="still" type="button">Pause</button></header>
 <div class="bar"><div class="w">
@@ -77,6 +80,8 @@ footer{background:#000;padding-block:22px;color:var(--soft);font-size:15px}foote
 <label for="slot">Save as</label><select id="slot"></select>
 <button class="btn go" id="save" type="button">Save the file</button></div></div>
 <div class="w"><p id="say" role="status"></p>
+<div class="mach" id="mach" role="group" aria-label="Which core"><button type="button" id="m-mini"><b>Minimig</b><span>The standard Amiga core</span></button><button type="button" id="m-big"><b>BigMig</b><span>The one with the ARM processor</span></button></div>
+<p class="about" id="about" hidden>BigMig is a separate core by Ruben Aparicio. It does not come with MiSTer: <a href="https://github.com/raparici/BigMig-Emu68A9">install it first</a>, and always use active cooling. These settings are for version 20261226.</p>
 <section aria-label="Presets"><div class="pre" id="pre"></div></section>
 <main>
 <div class="left"><div><div class="crt"><div class="osd"><div class="t" id="ot"></div><div id="osd"></div></div></div><p class="hint">Laid out like the menu of the MiSTer. Click a line to change it, or use the arrow keys.</p></div>
@@ -87,30 +92,36 @@ footer{background:#000;padding-block:22px;color:var(--soft);font-size:15px}foote
 <div class="term"><p>ATDT <b id="addr">bbs.retro32.com:1337</b></p><p>CONNECT 1337<i></i></p></div><button class="btn go" id="copy" type="button">Copy the address</button></div></section>
 <div class="low"><div class="w">
 <section><h2>What goes on the card</h2><ul class="tree" id="tree"></ul></section>
-<section><h2>Using it</h2><ol><li>Copy the saved file into the <b>config</b> folder of the card. Keep a copy of any file it replaces.</li><li>Eject the card properly, put it back and start the Minimig core.</li><li id="how"></li><li>Press F12, choose a disk for df0, and reset.</li></ol>
+<section><h2>Using it</h2><ol><li>Copy the saved file into the <b>config</b> folder of the card. Keep a copy of any file it replaces.</li><li id="how1"></li><li id="how"></li><li id="how2"></li></ol>
 <p class="hint">Made for MiSTer FPGA and MiSTer Pi with up to date software. MiST and SiDi use another kind of file. Nothing you open here is uploaded: it all happens in your browser.</p></section>
 <section class="wide"><h2>Under the bonnet</h2><pre id="hex" tabindex="0"></pre><p class="hint">The bytes your settings live in. Gold ones differ from the file or preset you started from. Everything the editor doesn't know is left as it was.</p></section>
 </div></div>
-<footer><div class="w">Made with <a href="https://claude.com/claude-code">Claude Code</a> for Karl @ <a href="https://www.retro32.com">Retro32</a>. File layout from the <a href="https://github.com/MiSTer-devel/Main_MiSTer">MiSTer source code</a>. Not an official MiSTer tool. Kickstart ROMs are copyrighted and not included.</div></footer>
+<footer><div class="w">Made with <a href="https://claude.com/claude-code">Claude Code</a> for Karl @ <a href="https://www.retro32.com">Retro32</a>. File layouts from the source code of <a href="https://github.com/MiSTer-devel/Main_MiSTer">MiSTer</a> and <a href="https://github.com/raparici/Main_MiSTer">BigMig</a>. Not an official tool of either. Kickstart ROMs are copyrighted and not included.</div></footer>
 <script>
 /*CORE*/
-const SIZE=7284,OLD=3100,ID='MNMGCFG0',HD=[1046,2072,3098,4124],O={e2:10,kick:12,label:1004,e1:1036,mem:1038,chip:1039,drives:1041,speed:1040,ide:1043,scan:1044,audio:1045,cpu:5150,fire:5151,info:5152,cd32:5216,cdtv:6242,eth:7268,port:7272,ext:7276,snac:7280};
+/* what both kinds of file have in common */
 const HOME='games/Amiga/',enc=new TextEncoder(),dec=new TextDecoder();
 const str=(b,at,n)=>{let e=at;while(e<at+n&&b[e])e++;return dec.decode(b.slice(at,e))};
 const put=(b,at,n,s)=>{b.fill(0,at,at+n);let u=enc.encode(s);if(u.length>n-1){let k=n-1;while(k&&(u[k]&0xc0)==0x80)k--;u=u.slice(0,k)}b.set(u,at)};
+const bits=(at,mask,sh)=>({g:b=>(b[at]&mask)>>sh,s:(b,v)=>{b[at]=b[at]&~mask|v<<sh&mask}});
+const byte=at=>({g:b=>b[at],s:(b,v)=>{b[at]=v}});
+const path=(at,n)=>({g:b=>str(b,at,n),s:(b,v)=>put(b,at,n,v)});
+const oo=[[0,'Off'],[1,'On']];
+const kit=O=>{
 const ext=b=>(b[O.e1]|b[O.e1+1]<<8|b[O.e2]<<16|b[O.e2+1]<<24)>>>0;
 const setExt=(b,v)=>{b[O.e1]=v;b[O.e1+1]=v>>>8;b[O.e2]=v>>>16;b[O.e2+1]=v>>>24};
-const bits=(at,mask,sh)=>({g:b=>(b[at]&mask)>>sh,s:(b,v)=>{b[at]=b[at]&~mask|v<<sh&mask}});
 const xb=(mask,sh)=>({g:b=>((ext(b)&mask)>>>0)/2**sh,s:(b,v)=>setExt(b,(ext(b)&~mask|v*2**sh)>>>0)});
-const byte=at=>({g:b=>b[at],s:(b,v)=>{b[at]=v}});
+const kick={g:b=>str(b,O.kick,992),s:(b,v)=>{const x=exr.g(b);put(b,O.kick,992,v);exr.s(b,x)}};
+const exr={g:b=>{const k=enc.encode(str(b,O.kick,992)).length+1;return k>990?'':str(b,O.kick+k,992-k)},s:(b,v)=>{const k=enc.encode(str(b,O.kick,992)).length+1;if(k<991)put(b,O.kick+k,992-k,v)}};
+return{ext,setExt,xb,kick,exr}};
+const setIn=by=>(b,o)=>{for(const k in o)by[k].s(b,o[k]);return b};
+const MINI=(()=>{
+const SIZE=7284,OLD=3100,ID='MNMGCFG0',HD=[1046,2072,3098,4124],O={e2:10,kick:12,label:1004,e1:1036,mem:1038,chip:1039,drives:1041,speed:1040,ide:1043,scan:1044,audio:1045,cpu:5150,fire:5151,info:5152,cd32:5216,cdtv:6242,eth:7268,port:7272,ext:7276,snac:7280};
+const{ext,setExt,xb,kick,exr}=kit(O);
 const big=b=>(b[O.cpu]&2)&&(b[O.cpu]&0x23)!=0x23;          /* a processor with a 32 bit address bus */
 const cpu={g:b=>{const c=b[O.cpu];return (c&3)<2?c&3:(c&0x23)==0x23?0x23:(c&3)==3?3:c&0xe3},s:(b,v)=>{b[O.cpu]=b[O.cpu]&0x1c|v;if(!big(b)&&fast.g(b)>3)fast.s(b,3)}};
 const fast={g:b=>{const m=b[O.mem],v=m>>4&3|(m&0x80)>>5;return v>5?4:v},s:(b,v)=>{b[O.mem]=b[O.mem]&~0xb0|v<<4&0x30|v<<5&0x80}};
 const cart={g:b=>b[O.mem]&0x40?(ext(b)&0x800000?2:1):0,s:(b,v)=>{b[O.mem]=b[O.mem]&~0x40|(v?0x40:0);setExt(b,v==2?ext(b)|0x800000:ext(b)&~0x800000)}};
-const kick={g:b=>str(b,O.kick,992),s:(b,v)=>{const x=exr.g(b);put(b,O.kick,992,v);exr.s(b,x)}};
-const exr={g:b=>{const k=enc.encode(str(b,O.kick,992)).length+1;return k>990?'':str(b,O.kick+k,992-k)},s:(b,v)=>{const k=enc.encode(str(b,O.kick,992)).length+1;if(k<991)put(b,O.kick+k,992-k,v)}};
-const path=(at,n)=>({g:b=>str(b,at,n),s:(b,v)=>put(b,at,n,v)});
-const oo=[[0,'Off'],[1,'On']];
 const F=[
 {id:'cpu',p:0,n:'Processor',o:'CPU',...cpu,v:[[0,'68000','The A500 and A600, cycle exact. Best for old games and demos.'],[1,'68010','A 68010. Few things need one.'],[0x23,'68EC020','A stock A1200, cycle exact. Best for AGA games.'],[3,'68020 Max','A 68020 at full speed.'],[0x62,'68EC030 40MHz','Like a real 40 MHz card, without the memory management unit.'],[0xa2,'68EC030 50MHz','Like a real 50 MHz card, without the memory management unit.'],[0x22,'68EC030 Max','Full speed, without the memory management unit.'],[0x42,'68030 40MHz','Like a real 40 MHz card. For games that go wrong on anything faster.'],[0x82,'68030 50MHz','Like a real 50 MHz card.'],[2,'68030 Max','Full speed. The one for Workbench, RTG and benchmarks. No FPU.']]},
 {id:'chip',p:0,n:'Chipset',o:'Chipset',...bits(O.chip,0x1c,2),v:[[0,'OCS-A500','The first chips: A500 and A2000.'],[1,'OCS-A1000','The first chips, as in an A1000.'],[2,'ECS','A500 Plus, A600 and A3000.'],[6,'AGA','A1200, A4000 and CD32.']]},
@@ -154,11 +165,10 @@ const info=b=>{const c=['000','010','030','020'][b[O.cpu]&3],k=['OCS-A500','OCS-
  let s=`${c}/${k}/${b[O.chip]&2?'N':'P'}${b[O.ide]&1&&HD.some(h=>b[h])?'/HD':''} ${nm('cram')}`;if(fast.g(b))s+='+'+nm('fram');if(by.sram.g(b))s+='+'+nm('sram');if(cart.g(b))s+=cart.g(b)==2?' AR':' HRT';
  return s+'\n'+kick.g(b).split('/').pop()};
 const blank=()=>{const b=new Uint8Array(SIZE);b.set(enc.encode(ID));b[O.speed]=1;return b};
-const setAll=(b,o)=>{for(const k in o)by[k].s(b,o[k]);return b};
 const load=u=>{
- if(u.length>=8&&dec.decode(u.slice(0,8))!=ID)throw Error(dec.decode(u.slice(0,200)).includes('[MINIMIG')?'That is a MiST or SiDi file. This editor is for MiSTer.':'That is not a MiSTer Minimig configuration file.');
+ if(u.length>=8&&dec.decode(u.slice(0,8))!=ID)throw Error('That is not a Minimig configuration file.');
  if(u.length<O.cpu+2&&u.length!=OLD)throw Error('That file is too short to be a Minimig configuration.');
- if(u.length>SIZE)throw Error('That file is longer than any version this editor knows. It has not been changed.');
+ if(u.length>SIZE)throw Error(u.length>9000&&u.length<11400?'That file is from an early BigMig. Load it in BigMig and save it there, then open it here.':'That file is longer than any version this editor knows. It has not been changed.');
  const b=new Uint8Array(SIZE);b.set(u);let len=u.length;
  if(len==OLD){b.fill(0,HD[2]);b[O.cpu]=u[3098];b[O.fire]=u[3099];len=SIZE}
  if(b[O.drives]>4)throw Error('The floppy setting in that file is damaged. MiSTer would refuse it too.');
@@ -166,14 +176,6 @@ const load=u=>{
  if((b[O.mem]&0xa0)==0xa0)b[O.mem]&=~0x30;
  return{b,len}};
 const finish=(b,len)=>{const o=b.slice();put(o,O.info,64,info(o));if(o.slice(len).some(x=>x))len=SIZE;return o.slice(0,len)};
-/* a zip with one stored file, for claude.ai: a page there may not save a .cfg */
-const crc=u=>{let c=~0;for(const x of u){c^=x;for(let k=0;k<8;k++)c=c>>>1^(c&1?0xedb88320:0)}return ~c>>>0};
-const zip=(name,u)=>{const n=enc.encode(name),d=new Date(),t=d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1,dt=(d.getFullYear()-1980)<<9|(d.getMonth()+1)<<5|d.getDate(),le=(...a)=>a.flatMap(([v,k])=>Array.from({length:k},(_,i)=>v>>>8*i&255)),
- head=[[20,2],[0,2],[0,2],[t,2],[dt,2],[crc(u),4],[u.length,4],[u.length,4],[n.length,2],[0,2]],a=le([0x04034b50,4],...head),c=le([0x02014b50,4],[20,2],...head,[0,2],[0,2],[0,2],[0,4],[0,4]),at=a.length+n.length+u.length;
- return new Uint8Array([...a,...n,...u,...c,...n,...le([0x06054b50,4],[0,4],[1,2],[1,2],[c.length+n.length,4],[at,4],[0,2])])};
-/*END*/
-{
-const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const game={cd32:0,cdtv:0,ide:0,nflop:1,exr:'',cart:0};
 const P=[
 ['RetroBench32 fastest','68030 Max, AGA, 2M + 384M',{...game,cpu:2,chip:6,cram:3,fram:5,sram:0,tv:0,turbo:1,joy:0,kick:HOME+'A1200.rom',label:'RetroBench32 fastest'}],
@@ -186,19 +188,7 @@ const P=[
 ['CD32','68EC020, AGA, CD drive',{...game,cpu:0x23,chip:6,cram:3,fram:0,sram:0,joy:2,cd32:1,nflop:0,kick:HOME+'CD32.rom',exr:HOME+'CD32_ext.rom',label:'CD32'}],
 ['CDTV','68000, ECS, 1M, CD drive',{...game,cpu:0,chip:2,cram:1,fram:0,sram:0,joy:0,cdtv:1,kick:HOME+'CDTV.rom',exr:HOME+'CDTV_ext.rom',label:'CDTV'}]];
 const PG=[['System','System'],['Drives','CD & HDD'],['Video and sound','Audio & Video'],['Ports and name','Ports & name']];
-let b,base,len=SIZE,pg=0,past=[],next=[],typing='',line=0;
-const say=(t,bad)=>{$('say').textContent=t;$('say').className=bad?'bad':''};
-const b64=u=>btoa(String.fromCharCode(...u.subarray(0,4000))+String.fromCharCode(...u.subarray(4000))),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt());
-const state=()=>({b:b64(b),base:b64(base),len,pg,slot:$('slot').value});
-const keep=()=>{try{localStorage.setItem('minimig-cfg',JSON.stringify(state()))}catch(e){}window.claude?.hot?.snapshot?.(state)};
-const shown=()=>F.filter(f=>f.p==pg&&(!f.show||f.show(b)));
-const lab=f=>{if(f.t){const s=f.g(b);return (s.startsWith(HOME)?s.slice(HOME.length):s)||'<none>'}const o=f.v.find(x=>x[0]==f.g(b));return o?o[1]:'?'};
-const change=(fn,key='')=>{if(!key||key!=typing){past.push(b.slice());if(past.length>200)past.shift()}typing=key;next=[];b=b.slice();fn(b)};
-const setv=(f,v)=>{change(x=>f.s(x,v));draw()};
-const step=(f,d)=>{if(f.t){$('i-'+f.id)?.focus();return}const v=f.v.filter(x=>!f.off?.(b,x[0])),i=v.findIndex(x=>x[0]==f.g(b));setv(f,v[(i+d+v.length)%v.length][0])};
-const osd=focus=>{const L=shown(),r=L.map((f,i)=>`<button type="button" data-i="${i}" tabindex="${i==line?0:-1}">${esc(f.o.trim()?' '+f.o.padEnd(9)+': '+lab(f).slice(0,20):'   '+lab(f).slice(0,28))}</button>`);
- $('ot').textContent=PG[pg][1];$('osd').innerHTML='<i></i>'+r.join('')+'<i></i>'+'<i></i><i></i>'.repeat(Math.max(0,12-L.length));if(focus)$('osd').querySelector(`[data-i="${line}"]`)?.focus({preventScroll:true})};
-const checks=()=>{const c=[],k=kick.g(b),kn=k.split('/').pop().toLowerCase(),g=id=>by[id].g(b),add=(t,fix,n,tip)=>c.push([t,fix,n,tip]);
+const checks=b=>{const c=[],k=kick.g(b),kn=k.split('/').pop().toLowerCase(),g=id=>by[id].g(b),add=(t,fix,n,tip)=>c.push([t,fix,n,tip]);
  if(!k)add('No Kickstart chosen. The Amiga cannot start without one.',{kick:HOME+(g('chip')==6?'A1200.rom':g('chip')==2?'A600.rom':'A500.rom')},'Fill in');
  if(g('chip')==6&&/500|600|1\.3|13|2\.0|cdtv/.test(kn))add('AGA needs Kickstart 3.0 or newer. This ROM looks like an older one.',{kick:HOME+'A1200.rom'},'A1200.rom');
  if(g('chip')!=6&&/a1200|cd32/.test(kn))add('This Kickstart is for AGA, but the chipset is older.',{chip:6},'Use AGA');
@@ -213,23 +203,158 @@ const checks=()=>{const c=[],k=kick.g(b),kn=k.split('/').pop().toLowerCase(),g=i
  if(g('rtg')&&!big(b))add('RTG needs a 68030 or 68EC030.',0,0,1);
  if([0x02,0x22,3].includes(g('cpu')))add('Full speed can be too much for old games. Use 68000 or 68EC020 for those.',0,0,1);
  return c};
-const form=()=>{$('tabs').innerHTML=PG.map((p,i)=>`<button type="button" role="tab" id="t${i}" aria-selected="${i==pg}">${p[0]}</button>`).join('');
+const files=(b,file)=>{file(exr.g(b),'Your extended ROM'); if(cart.g(b))file(HOME+(cart.g(b)==2?'AR5.ROM':'HRTMON.ROM'),'The cartridge');if(b[O.ide]&1)HD.forEach(h=>b[h]&&file(str(b,h+2,1024),'Hard drive image'));
+ if(b[O.cd32])file(str(b,O.cd32+2,1024),'CD image');if(b[O.cdtv])file(str(b,O.cdtv+2,1024),'CD image');if(by.dsnd.g(b))file(HOME+'drivesounds.bin','The sounds of the floppy drive');};
+const hex=[['the mark every file starts with',0,8],['more options, second half',O.e2,2],['more options, first half',O.e1,2],['memory, chipset, floppy speed, floppy drives',O.mem,4],['spare, IDE, video, sound',O.mem+4,4],['processor, joystick',O.cpu,2],['ethernet',O.eth,1],['user port, real drives, SNAC',O.port,9]];
+const how=['Eject the card properly, put it back and start the Minimig core.','Press F12, choose a disk for df0, and reset.'];
+return{key:'mini',name:'Minimig',SIZE,ID,O,HD,F,by,P,PG,info,blank,setAll:setIn(by),load,finish,checks,files,hex,how}})();
+/* BigMig, version 16 of its file: bigmig_config.h in github.com/raparici/Main_MiSTer */
+const BIG=(()=>{
+const SIZE=9344,VER=16,ID='BIGMIGC1',HD=[1117,2143,3169,4195],DF=5221,O={ver:8,len:10,kick:16,label:1008,info:1040,e1:1104,e2:1106,mem:1108,chip:1109,speed:1110,drives:1111,ide:1112,scan:1113,audio:1114,cpu:1115,fire:1116,
+ cache:9317,fpu:9318,ommx:9319,net:9320,model:9321,rtg:9322,ahi:9323,stats:9324,dc:9325,compat:9326,depth:9327,host:9328,dbf:9329,cslow:9330,ccr:9331,req:9332,ncd:9333,blitw:9334,lcnt:9335,fprom:9336,pace:9337,inner:9338,dtree:9339,wait3d:9340,mmu:9342};
+const{xb,kick}=kit(O),u16=(b,at)=>b[at]|b[at+1]<<8;
+const flag=at=>({g:b=>b[at]?1:0,s:(b,v)=>{b[at]=v?1:0}}),off=at=>({g:b=>b[at]?0:1,s:(b,v)=>{b[at]=v?0:1}});   /* some are kept as "off" */
+const cd=p=>/\.(iso|cue|chd)$/i.test(p),disk=i=>({g:b=>str(b,HD[i]+2,1024),s:(b,v)=>{put(b,HD[i]+2,1024,v);b[HD[i]]=v?cd(v)?2:1:0}});
+const JP=[[0,0,0,0,0,0,1,0,0],[0,0,0,0,0,0,2,0,0],[10,0,2,1,1,1,1,0,0]];   /* depth, poll, cache, slow chip, slow dbf, ccrd, request, pace, inner loop */
+const jset=b=>[b[O.depth]&15,b[O.depth]>>4,b[O.cache]==5||b[O.cache]>6?0:b[O.cache],b[O.cslow],b[O.dbf],b[O.ccr],b[O.req]==1?1:2,b[O.pace]>12?0:b[O.pace],b[O.inner]==1?1:0],lc=b=>b[O.lcnt]&&b[O.lcnt]<16?b[O.lcnt]:8;
+const jit={g:b=>{const j=jset(b),l=lc(b);const i=JP.findIndex((p,k)=>p.every((x,n)=>x==j[n])&&(k<2?l==8:l<3));return i<0?3:i},s:(b,v)=>{const p=JP[v];if(!p)return;[b[O.depth],,b[O.cache],b[O.cslow],b[O.dbf],b[O.ccr],b[O.req],b[O.pace],b[O.inner]]=p;b[O.lcnt]=v==2?2:0}};
+const list=a=>a.map((n,i)=>[i,n]);
+const F=[
+{id:'model',p:0,n:'Processor',o:'Mode',g:b=>b[O.model]>2?0:b[O.model],s:(b,v)=>{b[O.model]=v},v:[[0,'68EC020','For games. What a new BigMig setup starts with.'],[1,'68040','The one its author recommends. FPU built in.'],[2,'68060+','As fast as the 68040. For programs made for a 68060. AmigaOS then wants a 68060.library.']]},
+{id:'fpu',p:0,n:'FPU (68882)',o:'68882',...off(O.fpu),v:oo,h:'The 68040 and 68060+ always have one.',show:b=>!b[O.model]},
+{id:'fprom',p:0,n:'FPU ROM',o:'FPU ROM',...off(O.fprom),v:oo,h:'Lets the maths libraries of AmigaOS use the FPU.',show:b=>b[O.model]},
+{id:'ommx',p:0,n:'OMMX',o:'OMMX',...flag(O.ommx),v:oo,h:'Extra instructions for video, MP3 and 3D. Normally on.'},
+{id:'host',p:0,n:'Host speed',o:'HostSpeed',g:b=>b[O.host]>2?0:b[O.host],s:(b,v)=>{b[O.host]=v},v:[[0,'800MHz','The normal clock of the board. Even this wants active cooling.'],[1,'1000MHz','An overclock, at your own risk. Active cooling is a must.'],[2,'1200MHz','The highest overclock, at your own risk. Active cooling is a must.']]},
+{id:'cspd',p:0,n:'Chip speed',o:'ChipSpeed',...flag(O.compat),v:[[0,'Fast (AGA)','About 3.5 times an A600.'],[1,'Compat','About the pace of a 68000, for old software.']]},
+{id:'dc',p:0,n:'Chip cache',o:'ChipCache',...off(O.dc),v:oo,h:'Off is only for finding faults.'},
+{id:'mmu',p:0,n:'MMU',o:'MMU',...flag(O.mmu),v:oo,h:'For AMIX, ST060, and AmigaOS with MMULib.',show:b=>b[O.model]},
+{id:'jit',p:1,n:'JIT preset',o:'Preset',...jit,v:[[1,'MAX SPEED AUTO','Full speed. A program may ask for slower.'],[0,'MAX SPEED','Full speed, whatever a program asks.'],[2,'ECS COMPAT','For old games and demos that do not like speed.'],[3,'CUSTOM','Your own choice of the settings below.']],off:(b,v)=>v==3&&jit.g(b)!=3},
+{id:'req',p:1,n:'Requests of programs',o:'Guest Req',g:b=>b[O.req]==1?1:2,s:(b,v)=>{b[O.req]=v},v:[[2,'Accept','A program that turns its caches off runs slowly and safely.'],[1,'Ignore','The settings here always win.']]},
+{id:'cache',p:1,n:'JIT cache',o:'JIT Cache',g:b=>b[O.cache]==5||b[O.cache]>6?0:b[O.cache],s:(b,v)=>{b[O.cache]=v},v:[[0,'Normal'],[6,'Hard Flush','Slower.'],[2,'Verify','Much slower. For programs that change their own code without saying so.']]},
+{id:'depth',p:1,n:'JIT depth',o:'JIT Depth',g:b=>b[O.depth]&15,s:(b,v)=>{b[O.depth]=b[O.depth]&0xf0|v},v:[[0,'256'],[1,'128'],[2,'64'],[3,'32'],[4,'16'],[11,'15'],[10,'14'],[12,'13'],[9,'12'],[5,'8'],[6,'4'],[7,'2'],[8,'1']],h:'256 is the fastest. Lower is kinder to fussy demos.'},
+{id:'poll',p:1,n:'JIT poll',o:'JIT Poll',g:b=>b[O.depth]>>4,s:(b,v)=>{b[O.depth]=b[O.depth]&15|v<<4},v:list(['32','16','8','4','2','1']),h:'32 is the fastest.'},
+{id:'cslow',p:1,n:'Slow chip',o:'Slow Chip',...byte(O.cslow),v:[[0,'OFF'],...[1,2,3,4,5,6,7,8].map(i=>[i,'SCS='+i])]},
+{id:'dbf',p:1,n:'Slow DBF',o:'Slow DBF',...flag(O.dbf),v:oo,h:'For old music that plays too fast or drops notes.'},
+{id:'ccr',p:1,n:'CCRD scan',o:'CCRD scan',...byte(O.ccr),v:list(['20','0 (off)','1','2','4','8','12','16'])},
+{id:'pace',p:1,n:'Blitter pace',o:'Blt Pace',g:b=>b[O.pace]>12?0:b[O.pace],s:(b,v)=>{b[O.pace]=v},v:list(['Tuned','Off','0.5 us','1 us','1.5 us','2 us','3 us','4 us','6 us','8 us','12 us','16 us','24 us'])},
+{id:'inner',p:1,n:'Inner loop',o:'InnerLoop',g:b=>b[O.inner]==1?0:1,s:(b,v)=>{b[O.inner]=v?0:1},v:oo},
+{id:'lcnt',p:1,n:'LCNT',o:'LCNT',g:lc,s:(b,v)=>{b[O.lcnt]=v==8?0:v},v:[[8,'8'],[4,'4'],[2,'2'],[1,'1']]},
+{id:'chip',p:2,n:'Chipset',o:'Chipset',...bits(O.chip,0x1c,2),v:[[0,'OCS-A2000','The first chips: A500 and A2000.'],[1,'OCS-A1000','The first chips, as in an A1000.'],[2,'ECS','A500 Plus, A600 and A3000.'],[6,'AGA','A1200, A4000 and CD32.']],h:'BigMig always has 2M of Chip RAM and 264M of Fast RAM.'},
+{id:'tb',p:2,n:'Turbo blitter',o:'Turbo Blt',...xb(0x1000000,24),g:b=>b[O.e2+1]&1?0:1,s:(b,v)=>{b[O.e2+1]=b[O.e2+1]&~1|(v?0:1)},v:oo,h:'Up to twice as fast. Turn it off for old games and demos that go wrong.'},
+{id:'rtg',p:2,n:'Graphics card (ZZ9000)',o:'RTG',g:b=>b[O.rtg]?0:1,s:(b,v)=>{b[O.rtg]=v?0:1;if(!v)b[O.net]=0},v:oo,h:'For a big Workbench screen. Needs Picasso96 on the Amiga.'},
+{id:'net',p:2,n:'Network',o:'Network',g:b=>b[O.net]>4?0:b[O.net],s:(b,v)=>{b[O.net]=v},v:[[0,'Off'],[1,'eth0','Shares the network socket of the MiSTer.'],[2,'eth1','A second network adapter.'],[3,'macvlan','Its own address on your network.'],[4,'tap0','A private network, also for Wi-Fi.']],h:'Needs a TCP/IP stack on the Amiga.',show:b=>!b[O.rtg]},
+{id:'ahi',p:2,n:'Sound card (AHI and MHI)',o:'AHI/MHI',...off(O.ahi),v:oo,h:'16 bit sound, and MP3 played by the ARM.'},
+{id:'dtree',p:2,n:'Emu68 DevTree',o:'DevTree',...flag(O.dtree),v:oo,h:'Normally off, also for PiStorm images.'},
+{id:'joy',p:2,n:'Joystick',o:'Joystick',...bits(O.fire,6,1),v:[[0,'Digital'],[1,'Analog'],[2,'CD32','A CD32 pad with all its buttons.']]},
+{id:'kick',p:2,n:'Kickstart ROM',o:'ROM',t:1,...kick,ph:'games/Amiga/A1200.rom',h:'Where it is on the SD card. Just the file name will do if it is in games/Amiga.'},
+{id:'cart',p:2,n:'HRTmon',o:'HRTmon',...bits(O.mem,0x40,6),v:[[0,'Off'],[1,'On','Needs HRTMON.ROM in games/Amiga.']]},
+{id:'nflop',p:3,n:'Floppy drives',o:'Floppies',g:b=>b[O.drives]+1,s:(b,v)=>{b[O.drives]=v-1},v:[[1,'1'],[2,'2'],[3,'3'],[4,'4']]},
+...[0,1,2,3].map(i=>({id:'fd'+i,p:3,n:'Disk in df'+i,o:'df'+i,t:1,...path(DF+i*1024,1024),ph:'none',h:i?'':'BigMig puts this disk in the drive when it loads the setup.',show:b=>i<=b[O.drives]})),
+{id:'turbo',p:3,n:'Floppy turbo',o:'FDD Turbo',...bits(O.speed,1,0),v:oo,h:'Loads faster. Turn it off if a disk does not load.'},
+{id:'hds',p:3,n:'BigMig HDs board',o:'HDs Board',...bits(O.ide,1,0),v:oo,h:'For hard drive and CD images.'},
+...[0,1,2,3].map(i=>({id:'hf'+i,p:3,n:'Disk '+i,o:'Disk '+i,t:1,...disk(i),ph:'none',h:i?'':'An HDF, a PiStorm or Emu68 card image, or a CD as ISO, CUE or CHD. Do not share one image with Minimig: use a copy.',show:b=>b[O.ide]&1})),
+{id:'tv',p:4,n:'TV standard',o:'TV Std.',...bits(O.chip,2,1),v:[[0,'PAL','50 Hz. Most European games and demos.'],[1,'NTSC','60 Hz.']]},
+{id:'area',p:4,n:'Video area by',o:'Area by',...bits(O.scan,0xc0,6),v:[[0,'Blank'],[1,'Blank+']]},
+{id:'ar',p:4,n:'Aspect ratio',o:'Aspect',...bits(O.scan,0x30,4),v:[[0,'Original'],[1,'Full Screen'],[2,'Custom 1'],[3,'Custom 2']],h:'The custom ones need custom_aspect_ratio in MiSTer.ini.'},
+{id:'pix',p:4,n:'Pixel clock',o:'Pixel Clk',...xb(0x400,10),v:[[0,'28MHz'],[1,'Adaptive']]},
+{id:'scale',p:4,n:'Scaling',o:'Scaling',...xb(0x3800,11),v:[[0,'Normal'],[1,'V-Integer'],[2,'HV-Integer-'],[3,'HV-Integer+'],[4,'HV-Integer']]},
+{id:'rtgs',p:4,n:'RTG upscaling',o:'RTG Scale',...xb(0x4000,14),v:[[0,'Normal'],[1,'HV-Integer']]},
+{id:'mix',p:4,n:'Stereo mix',o:'Stereo',...bits(O.audio,3,0),v:[[0,'0%','Hard left and right, as on a real Amiga.'],[1,'25%'],[2,'50%','Easier on headphones.'],[3,'100%','Mono.']]},
+{id:'filt',p:4,n:'Audio filter',o:'Filter',...xb(0x18000,15),g:b=>{const v=xb(0x18000,15).g(b);return v<2?0:v},v:[[0,'Auto(LED)','Follows the power light, as on a real Amiga.'],[2,'Off'],[3,'On']]},
+{id:'fmod',p:4,n:'Filter model',o:'Model',...xb(0x20000,17),v:[[0,'A2000','A warmer sound.'],[1,'A4000','A clearer sound.']]},
+{id:'pwm',p:4,n:'Paula output',o:'Paula Out',...xb(0x40000,18),v:[[0,'Normal'],[1,'PWM']]},
+{id:'wait3d',p:5,n:'3D GPU wait',o:'3D Wait',...flag(O.wait3d),v:[[0,'Auto','The fastest.'],[1,'Exact','For a 3D program that draws wrongly.']]},
+{id:'swap',p:5,n:'Swap joysticks',o:'Joy Swap',...bits(O.fire,8,3),v:oo},
+{id:'label',p:5,n:'Name in the MiSTer list',o:'Name',t:1,max:26,...path(O.label,32),ph:'My BigMig',h:'Shown under Load configuration. Up to 26 characters.'}];
+const by=Object.fromEntries(F.map(f=>[f.id,f]));
+const PG=[['Processor','Emu68-A9'],['JIT','JIT Settings'],['System','System'],['Drives','Drives'],['Video and sound','Audio & Video'],['More','BigMig']];
+const info=b=>`${['020','040','060'][by.model.g(b)]}/${['OCS-A2000','OCS-A1000','ECS','---','---','---','AGA','---'][b[O.chip]>>2&7]}/${b[O.chip]&2?'N':'P'}${b[O.ide]&1&&HD.some(h=>b[h])?'/HD':''} 2M+264M${b[O.mem]&0x40?' HRT':''}\n`+kick.g(b).split('/').pop();
+const blank=()=>{const b=new Uint8Array(SIZE);b.set(enc.encode(ID));b[O.ver]=VER;b[O.len]=SIZE&255;b[O.len+1]=SIZE>>8;b[O.mem]=0x13;b[O.cpu]=0x40;b[O.speed]=1;b[O.ommx]=1;b[O.req]=2;return b};
+/* an older file is brought up to date as BigMig does it; what a newer one adds is left alone */
+const load=u=>{
+ if(dec.decode(u.slice(0,8))!=ID)throw Error('That is not a BigMig configuration file.');
+ if(u.length<HD[0])throw Error('That file is too short to be a BigMig configuration.');
+ if(u.length>65535)throw Error('That file is too long to be a BigMig configuration.');
+ const b=new Uint8Array(Math.max(SIZE,u.length));b.set(u);const v=u16(b,O.ver),l=u16(b,O.len);
+ if(b[O.drives]>4)throw Error('The floppy setting in that file is damaged. BigMig would refuse it too.');
+ if(b[O.drives]==4)b[O.drives]=3;
+ if(l&&l<SIZE)b.fill(0,l,SIZE);
+ if(v<7)b[O.req]=b[O.req]?2:0;if(v<11)b[O.lcnt]=0;if(v<12)b[O.dtree]=0;if(v<13)b[O.wait3d]=0;if(v<14)b[O.ommx]=1;if(v<16)b[O.mmu]=0;
+ if(b[O.model]>2)b[O.model]=0;
+ if(v<VER){b[O.ver]=VER;b[O.ver+1]=0;b[O.len]=SIZE&255;b[O.len+1]=SIZE>>8}
+ HD.forEach(h=>{const p=str(b,h+2,1024);b[h]=p?cd(p)?2:1:0});
+ return{b,len:b.length}};
+const finish=b=>{const o=b.slice();put(o,O.info,64,info(o));o[O.req]=o[O.req]==1?1:2;return o};
+const bench={model:1,fprom:1,ommx:1,host:0,cspd:0,dc:1,mmu:0,jit:0,chip:6,tb:1,rtg:0,net:0,ahi:0,dtree:0,joy:0,cart:0,tv:0,nflop:1,turbo:1,hds:0};
+const P=[
+['RetroBench32 fastest','68040 with FPU, AGA, the RetroBench32 disk in df0',{...bench,kick:HOME+'A1200.rom',fd0:HOME+'RetroBench32-1.23.adf',label:'RetroBench32 BigMig'}],
+['Workbench','68040, AGA, graphics card, sound card, network, hard drive',{...bench,jit:1,rtg:1,net:1,ahi:1,hds:1,kick:HOME+'A1200.rom',fd0:'',hf0:HOME+'Workbench-BigMig.hdf',label:'BigMig Workbench'}],
+['AGA games','68EC020 at full speed, AGA',{...bench,model:0,fpu:0,jit:1,kick:HOME+'A1200.rom',fd0:'',label:'BigMig AGA games'}],
+['Old games and demos','68EC020, slowed down, OCS',{...bench,model:0,fpu:0,jit:2,cspd:1,tb:0,chip:0,kick:HOME+'A500.rom',fd0:'',label:'BigMig old games'}]];
+const checks=b=>{const c=[],g=id=>by[id].g(b),kn=g('kick').split('/').pop().toLowerCase(),add=(t,fix,n,tip)=>c.push([t,fix,n,tip]),n=b[O.drives]+1;
+ if(!g('kick'))add('No Kickstart chosen. The Amiga cannot start without one.',{kick:HOME+(g('chip')==6?'A1200.rom':g('chip')==2?'A600.rom':'A500.rom')},'Fill in');
+ if(g('host'))add(`${g('host')==1?1000:1200} MHz is an overclock, at your own risk. Never without active cooling.`,{host:0},'800 MHz');
+ if(g('chip')==6&&/500|600|1\.3|13|2\.0|cdtv/.test(kn))add('AGA needs Kickstart 3.0 or newer. This ROM looks like an older one.',{kick:HOME+'A1200.rom'},'A1200.rom');
+ if(g('chip')!=6&&/a1200|a4000|cd32/.test(kn))add('This Kickstart is for AGA, but the chipset is older.',{chip:6},'Use AGA');
+ if(!g('hds')&&HD.some(h=>b[h]))add('There is a hard drive or CD image, but the HDs board is off.',{hds:1},'Turn on',1);
+ if(g('hds')&&!HD.some(h=>b[h]))add('The HDs board is on, but there is no image yet.',{hds:0},'Turn off',1);
+ if(HD.some((h,i)=>g('hf'+i)&&HD.some((_,k)=>k<i&&g('hf'+k)==g('hf'+i))))add('The same image is in two slots. That can damage it.',0,0);
+ if(![...Array(n).keys()].some(i=>g('fd'+i))&&!(g('hds')&&HD.some(h=>b[h])))add('No disk chosen. You can still put one in on the MiSTer.',0,0,1);
+ if(g('hds')&&HD.some(h=>b[h]==1))add('Is that image from Minimig? Use a copy, and run Install from the BigMig disk on it.',0,0,1);
+ if(!g('model')&&!g('fpu')&&jit.g(b)<2)add('For benchmarks the 68040 is better: it has an FPU.',{model:1},'68040',1);
+ if(g('model')==2)add('For AmigaOS, the 68060+ needs a 68060.library in LIBS:. MMULib on Aminet has one.',0,0,1);
+ return c};
+const files=(b,file)=>{for(let i=0;i<=b[O.drives];i++)file(by['fd'+i].g(b),'The disk in df'+i);if(b[O.mem]&0x40)file(HOME+'HRTMON.ROM','The cartridge');if(b[O.ide]&1)HD.forEach((h,i)=>b[h]&&file(by['hf'+i].g(b),b[h]==2?'CD image':'Hard drive image'))};
+const hex=[['the mark, version and length',0,12],['more options',O.e1,4],['memory, chipset, floppy speed, floppy drives',O.mem,4],['HDs board, video, sound',O.ide,3],['processor, joystick',O.cpu,2],['JIT cache, FPU, OMMX, network, mode, RTG, sound card',O.cache,7],['chip cache, chip speed, JIT depth, host speed',O.dc,4],['slow DBF, slow chip, CCRD, requests',O.dbf,4],['LCNT, FPU ROM, blitter pace, inner loop, DevTree, 3D wait',O.lcnt,6],['MMU',O.mmu,1]];
+const how=['Eject the card properly, put it back and start the BigMig core. The board restarts once: that is normal.','A disk you chose here is already in its drive. For another one, press F12.'];
+return{key:'big',name:'BigMig',SIZE,ID,O,HD,F,by,P,PG,info,blank,setAll:setIn(by),load,finish,checks,files,hex,how}})();
+const MACH={mini:MINI,big:BIG};
+/* which core a file is for: the first eight bytes say so */
+const kind=u=>{const t=dec.decode(u.slice(0,8));if(t==BIG.ID)return BIG;if(t==MINI.ID||u.length==3100)return MINI;throw Error(dec.decode(u.slice(0,200)).includes('[MINIMIG')?'That is a MiST or SiDi file. This editor is for MiSTer.':'That is not a Minimig or BigMig configuration file.')};
+/* a zip with one stored file, for claude.ai: a page there may not save a .cfg */
+const crc=u=>{let c=~0;for(const x of u){c^=x;for(let k=0;k<8;k++)c=c>>>1^(c&1?0xedb88320:0)}return ~c>>>0};
+const zip=(name,u)=>{const n=enc.encode(name),d=new Date(),t=d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1,dt=(d.getFullYear()-1980)<<9|(d.getMonth()+1)<<5|d.getDate(),le=(...a)=>a.flatMap(([v,k])=>Array.from({length:k},(_,i)=>v>>>8*i&255)),
+ head=[[20,2],[0,2],[0,2],[t,2],[dt,2],[crc(u),4],[u.length,4],[u.length,4],[n.length,2],[0,2]],a=le([0x04034b50,4],...head),c=le([0x02014b50,4],[20,2],...head,[0,2],[0,2],[0,2],[0,4],[0,4]),at=a.length+n.length+u.length;
+ return new Uint8Array([...a,...n,...u,...c,...n,...le([0x06054b50,4],[0,4],[1,2],[1,2],[c.length+n.length,4],[at,4],[0,2])])};
+/*END*/
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+let M=MINI,b,base,len,pg=0,past=[],next=[],typing='',line=0;
+const park={};   /* the other core's setup, with its own undo */
+const say=(t,bad)=>{$('say').textContent=t;$('say').className=bad?'bad':''};
+const b64=u=>{let t='';for(let i=0;i<u.length;i+=4000)t+=String.fromCharCode(...u.subarray(i,i+4000));return btoa(t)},un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt());
+const hold=()=>({b,base,len,pg,slot:$('slot').value,past,next});
+const state=()=>{const o={now:M.key},f=x=>({b:b64(x.b),base:b64(x.base),len:x.len,pg:x.pg,slot:x.slot});for(const k in MACH){const x=k==M.key?hold():park[k];if(x)o[k]=f(x)}return o};
+const keep=()=>{try{localStorage.setItem('minimig-cfg',JSON.stringify(state()))}catch(e){}window.claude?.hot?.snapshot?.(state)};
+const shown=()=>M.F.filter(f=>f.p==pg&&(!f.show||f.show(b)));
+const lab=f=>{if(f.t){const s=f.g(b);return (s.startsWith(HOME)?s.slice(HOME.length):s)||'<none>'}const o=f.v.find(x=>x[0]==f.g(b));return o?o[1]:'Other'};
+const change=(fn,key='')=>{if(!key||key!=typing){past.push(b.slice());if(past.length>200)past.shift()}typing=key;next=[];b=b.slice();fn(b)};
+const setv=(f,v)=>{change(x=>f.s(x,v));draw()};
+const step=(f,d)=>{if(f.t){$('i-'+f.id)?.focus();return}const v=f.v.filter(x=>!f.off?.(b,x[0])),i=v.findIndex(x=>x[0]==f.g(b));setv(f,v[(i+d+v.length)%v.length][0])};
+const osd=focus=>{const L=shown(),r=L.map((f,i)=>`<button type="button" data-i="${i}" tabindex="${i==line?0:-1}">${esc(f.o.trim()?' '+f.o.padEnd(9)+': '+lab(f).slice(0,20):'   '+lab(f).slice(0,28))}</button>`);
+ $('ot').textContent=M.PG[pg][1];$('osd').innerHTML='<i></i>'+r.join('')+'<i></i>'+'<i></i><i></i>'.repeat(Math.max(0,12-L.length));if(focus)$('osd').querySelector(`[data-i="${line}"]`)?.focus({preventScroll:true})};
+const form=()=>{$('tabs').innerHTML=M.PG.map((p,i)=>`<button type="button" role="tab" id="t${i}" aria-selected="${i==pg}">${p[0]}</button>`).join('');
  $('form').innerHTML=shown().map(f=>{if(f.t)return `<div class="f"><label for="i-${f.id}">${f.n}</label><input type="text" id="i-${f.id}" maxlength="${f.max||400}" placeholder="${f.ph}" value="${esc(f.g(b))}" spellcheck="false" autocomplete="off">${f.h?`<p>${f.h}</p>`:''}</div>`;
   const v=f.g(b),o=f.v.find(x=>x[0]==v),h=[o?.[2],f.h].filter(Boolean).join(' ');return `<div class="f" role="group" aria-label="${f.n}"><b>${f.n}</b><div class="seg">${f.v.map(x=>`<button type="button" id="o-${f.id}-${x[0]}" data-f="${f.id}" data-v="${x[0]}" aria-pressed="${x[0]==v}"${f.off?.(b,x[0])?' disabled':''}>${x[1]}</button>`).join('')}</div>${h?`<p>${h}</p>`:''}</div>`}).join('')};
-const rest=()=>{const c=checks();$('chk').innerHTML=c.map((x,i)=>`<li class="${x[3]?'tip':''}"><span>${x[0]}</span>${x[1]?`<button type="button" data-c="${i}">${x[2]}</button>`:''}</li>`).join('')+(c.some(x=>!x[3])?'':'<li class="good">Ready to save. Nothing in here stands in its own way.</li>');
- const s=+$('slot').value,fn='Minimig'+(s||'')+'.cfg',T=[['config/'+fn,'The file you save here']];
- const file=(p,t)=>{if(p)T.push([p,t])};file(kick.g(b),'Your Kickstart ROM. You need your own.');file(exr.g(b),'Your extended ROM');
- if(cart.g(b))file(HOME+(cart.g(b)==2?'AR5.ROM':'HRTMON.ROM'),'The cartridge');if(b[O.ide]&1)HD.forEach(h=>b[h]&&file(str(b,h+2,1024),'Hard drive image'));
- if(b[O.cd32])file(str(b,O.cd32+2,1024),'CD image');if(b[O.cdtv])file(str(b,O.cdtv+2,1024),'CD image');if(by.dsnd.g(b))file(HOME+'drivesounds.bin','The sounds of the floppy drive');if(by.nflop.g(b))T.push([HOME,'Your disks, as ADF files']);
+const rest=()=>{const c=M.checks(b);$('chk').innerHTML=c.map((x,i)=>`<li class="${x[3]?'tip':''}"><span>${x[0]}</span>${x[1]?`<button type="button" data-c="${i}">${x[2]}</button>`:''}</li>`).join('')+(c.some(x=>!x[3])?'':'<li class="good">Ready to save. Nothing in here stands in its own way.</li>');
+ const s=+$('slot').value,fn=M.name+(s||'')+'.cfg',T=[['config/'+fn,'The file you save here']];
+ const file=(p,t)=>{if(p)T.push([p,t])};file(M.by.kick.g(b),'Your Kickstart ROM. You need your own.');
+ M.files(b,file);if(M.by.nflop.g(b))T.push([HOME,'Your disks, as ADF files']);
  $('tree').innerHTML=T.map(x=>`<li><b>${esc(x[0])}</b><span>${x[1]}</span></li>`).join('');
- $('how').textContent=s?`Press F12, choose Load configuration, then "${str(b,O.label,32)||info(b).split('\n')[0]}".`:'The core loads this setup by itself, because it is the startup configuration.';
- const out=finish(b,len),was=finish(base,len),row=(n,a,l)=>`<em>${('0x'+a.toString(16).padStart(4,'0'))}</em>  ${Array.from({length:l},(_,i)=>{const h=(out[a+i]??0).toString(16).padStart(2,'0');return out[a+i]!=was[a+i]?`<b>${h}</b>`:h}).join(' ')}  ${n}`;
- $('hex').innerHTML=[row('the mark every file starts with',0,8),row('more options, second half',O.e2,2),row('more options, first half',O.e1,2),row('memory, chipset, floppy speed, floppy drives',O.mem,4),row('spare, IDE, video, sound',O.mem+4,4),row('processor, joystick',O.cpu,2),row('ethernet',O.eth,1),row('user port, real drives, SNAC',O.port,9)].join('\n')+`\n\n${out.length} bytes. MiSTer will list it as: ${esc(str(out,O.info,64).split('\n')[0])}`;
+ $('how').textContent=s?`Press F12, choose Load configuration, then "${str(b,M.O.label,32)||M.info(b).split('\n')[0]}".`:'The core loads this setup by itself, because it is the startup configuration.';
+ const out=M.finish(b,len),was=M.finish(base,len),row=(n,a,l)=>`<em>${('0x'+a.toString(16).padStart(4,'0'))}</em>  ${Array.from({length:l},(_,i)=>{const h=(out[a+i]??0).toString(16).padStart(2,'0');return out[a+i]!=was[a+i]?`<b>${h}</b>`:h}).join(' ')}  ${n}`;
+ $('hex').innerHTML=M.hex.map(x=>row(...x)).join('\n')+`\n\n${out.length} bytes. MiSTer will list it as: ${esc(str(out,M.O.info,64).split('\n')[0])}`;
  $('undo').disabled=!past.length;$('redo').disabled=!next.length;
- $('pre').innerHTML=P.map((p,i)=>`<button type="button" id="p${i}" title="${p[1]}" aria-pressed="${Object.entries(p[2]).every(([k,v])=>by[k].g(b)===v)}">${p[0]}</button>`).join('')};
+ $('pre').innerHTML=M.P.map((p,i)=>`<button type="button" id="p${i}" title="${p[1]}" aria-pressed="${Object.entries(p[2]).every(([k,v])=>M.by[k].g(b)===v)}">${p[0]}</button>`).join('')};
 const draw=()=>{const a=document.activeElement,id=a?.id,inOsd=$('osd').contains(a);line=Math.min(line,shown().length-1);osd(inOsd);form();rest();keep();if(id&&!inOsd)$(id)?.focus({preventScroll:true})};
-const take=(u,name)=>{try{const r=load(u);if(b)past.push(b.slice());next=[];typing='';b=r.b;base=b.slice();len=r.len;const m=/^minimig(\d?)(?: ?\(\d+\))?\.cfg$/i.exec(name||'');if(m)$('slot').value=m[1]||'0';draw();say(`${name} is open. ${info(b).split('\n')[0]}`)}catch(e){say(e.message,1)}};
-$('slot').innerHTML='<option value="0">Startup: Minimig.cfg</option>'+[1,2,3,4,5,6,7,8,9].map(i=>`<option value="${i}">Slot ${i}: Minimig${i}.cfg</option>`).join('');
+const take=(u,name)=>{try{const m2=kind(u),r=m2.load(u);if(m2!=M)turn(m2);past.push(b.slice());next=[];typing='';b=r.b;base=b.slice();len=r.len;const m=/^(?:minimig|bigmig)(\d?)(?: ?\(\d+\))?\.cfg$/i.exec(name||'');if(m)$('slot').value=m[1]||'0';draw();say(`${name} is open: a ${M.name} file. ${M.info(b).split('\n')[0]}`)}catch(e){say(e.message,1)}};
+/* everything on the page that differs between the two cores */
+const dress=()=>{const v=$('slot').value||'0';$('slot').innerHTML=[0,1,2,3,4,5,6,7,8,9].map(i=>`<option value="${i}">${i?'Slot '+i:'Startup'}: ${M.name}${i||''}.cfg</option>`).join('');$('slot').value=v;
+ for(const k in MACH)$('m-'+k).setAttribute('aria-pressed',k==M.key);$('about').hidden=M!=BIG;$('pre').className='pre'+(M==BIG?' four':'');$('how1').textContent=M.how[0];$('how2').textContent=M.how[1]};
+const wear=x=>{({b,base,len,pg,past,next}=x);typing='';line=0;dress();$('slot').value=x.slot};
+const fresh=m=>{const n=m.setAll(m.blank(),m.P[0][2]);return{b:n,base:n.slice(),len:m.SIZE,pg:0,slot:'0',past:[],next:[]}};
+const turn=m=>{park[M.key]=hold();M=m;wear(park[m.key]||fresh(m))};
+$('mach').onclick=e=>{const x=e.target.closest('button');if(!x)return;const m=MACH[x.id.slice(2)];if(m==M)return;turn(m);draw();say(m==BIG?'This is a BigMig setup now. Your Minimig one is kept: switch back whenever you like.':'Back to your Minimig setup.')};
 $('slot').onchange=()=>{rest();keep()};
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];if(f)take(new Uint8Array(await f.arrayBuffer()),f.name);e.target.value=''};
@@ -238,22 +363,22 @@ addEventListener('drop',async e=>{e.preventDefault();depth=0;document.body.class
 const undo=()=>{if(past.length){next.push(b);b=past.pop();typing='';draw()}},redo=()=>{if(next.length){past.push(b);b=next.pop();typing='';draw()}};
 $('undo').onclick=undo;$('redo').onclick=redo;
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'&&e.target.tagName!='INPUT'){e.preventDefault();e.shiftKey?redo():undo()}});
-$('pre').onclick=e=>{const x=e.target.closest('button');if(!x)return;const p=P[+x.id.slice(1)];change(y=>setAll(y,p[2]));draw();say(p[0]+': '+p[1]+'. Your video, sound and port settings stay as they were.')};
+$('pre').onclick=e=>{const x=e.target.closest('button');if(!x)return;const p=M.P[+x.id.slice(1)];change(y=>M.setAll(y,p[2]));draw();say(p[0]+': '+p[1]+'. Your other settings stay as they were.')};
 $('tabs').onclick=e=>{const x=e.target.closest('button');if(x){pg=+x.id.slice(1);line=0;draw()}};
-$('tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){pg=(pg+d+4)%4;line=0;draw();$('t'+pg).focus()}};
-$('form').onclick=e=>{const x=e.target.closest('[data-f]');if(x)setv(by[x.dataset.f],+x.dataset.v)};
-$('form').oninput=e=>{const f=by[e.target.id.slice(2)];change(x=>f.s(x,e.target.value),f.id);osd();rest();keep()};
-$('form').onchange=e=>{const f=by[e.target.id.slice(2)];let v=e.target.value.trim().replace(/\\/g,'/').replace(/^(\/media\/fat)?\/+/,'');if(f.id!='label'&&v&&!v.includes('/'))v=HOME+v;if(v!=f.g(b))change(x=>f.s(x,v),f.id);e.target.value=f.g(b);osd();rest();keep()};
+$('tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const n=M.PG.length;pg=(pg+d+n)%n;line=0;draw();$('t'+pg).focus()}};
+$('form').onclick=e=>{const x=e.target.closest('[data-f]');if(x)setv(M.by[x.dataset.f],+x.dataset.v)};
+$('form').oninput=e=>{const f=M.by[e.target.id.slice(2)];change(x=>f.s(x,e.target.value),f.id);osd();rest();keep()};
+$('form').onchange=e=>{const f=M.by[e.target.id.slice(2)];let v=e.target.value.trim().replace(/\\/g,'/').replace(/^(\/media\/fat)?\/+/,'');if(f.id!='label'&&v&&!v.includes('/'))v=HOME+v;if(v!=f.g(b))change(x=>f.s(x,v),f.id);e.target.value=f.g(b);osd();rest();keep()};
 $('osd').onclick=e=>{const x=e.target.closest('button');if(x){line=+x.dataset.i;x.focus();step(shown()[line],1)}};
 $('osd').onkeydown=e=>{const n=shown().length,m={ArrowDown:1,ArrowUp:-1}[e.key],d={ArrowRight:1,ArrowLeft:-1}[e.key];if(m){line=(line+m+n)%n;osd(1);e.preventDefault()}else if(d){step(shown()[line],d);e.preventDefault()}};
-$('chk').onclick=e=>{const i=e.target.dataset.c;if(i!=null){const fx=checks()[i][1];change(x=>setAll(x,fx));draw()}};
-$('save').onclick=async()=>{const s=+$('slot').value,filename='Minimig'+(s||'')+'.cfg',data=new Blob([finish(b,len)],{type:'application/octet-stream'});
- try{if(window.claude?.use){const d=await window.claude.use('downloads');if(!d)throw Error('This view cannot save files. Open the page in a browser.');await d.save({filename:filename.replace('.cfg','.zip'),data:new Blob([zip('config/'+filename,finish(b,len))])});say(`Saved as a zip. Unpack it, then copy ${filename} into the config folder of the card.`);return}
+$('chk').onclick=e=>{const i=e.target.dataset.c;if(i!=null){const fx=M.checks(b)[i][1];change(x=>M.setAll(x,fx));draw()}};
+$('save').onclick=async()=>{const s=+$('slot').value,filename=M.name+(s||'')+'.cfg',data=new Blob([M.finish(b,len)],{type:'application/octet-stream'});
+ try{if(window.claude?.use){const d=await window.claude.use('downloads');if(!d)throw Error('This view cannot save files. Open the page in a browser.');await d.save({filename:filename.replace('.cfg','.zip'),data:new Blob([zip('config/'+filename,M.finish(b,len))])});say(`Saved as a zip. Unpack it, then copy ${filename} into the config folder of the card.`);return}
  else{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
  say(`${filename} is saved. Copy it into the config folder of the card.`)}catch(e){say('Not saved. '+(e?.message||'The browser said no.'),1)}};
 $('copy').onclick=async()=>{let ok=1;try{await navigator.clipboard.writeText('bbs.retro32.com:1337')}catch(e){ok=0;getSelection().selectAllChildren($('addr'))}$('copy').textContent=ok?'Copied':'Selected, now copy it';setTimeout(()=>{$('copy').textContent='Copy the address'},2500)};
 /* the demo at the top */
-const cv=$('demo'),cx=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,TXT='WELCOME TO THE MINIMIG CONFIG EDITOR ...... NO HEX EDITORS WERE HARMED IN THE MAKING OF THIS PAGE ...... PICK A PROCESSOR, STUFF IT WITH MEMORY, SAVE THE FILE, FEED IT TO YOUR MISTER ...... REMEMBER WHEN 512K WAS A LOT? ...... BROUGHT TO YOU BY RETRO32 ...... CODE BY CLAUDE CODE ...... CALL THE RETRO32 BBS: BBS.RETRO32.COM PORT 1337 ...... ONLY AMIGA MAKES IT POSSIBLE ...... PRESS FIRE TO WRAP ......      ';
+const cv=$('demo'),cx=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,TXT='WELCOME TO THE MINIMIG CONFIG EDITOR ...... NO HEX EDITORS WERE HARMED IN THE MAKING OF THIS PAGE ...... PICK A PROCESSOR, STUFF IT WITH MEMORY, SAVE THE FILE, FEED IT TO YOUR MISTER ...... NOW WITH BIGMIG INSIDE ...... REMEMBER WHEN 512K WAS A LOT? ...... BROUGHT TO YOU BY RETRO32 ...... CODE BY CLAUDE CODE ...... CALL THE RETRO32 BBS: BBS.RETRO32.COM PORT 1337 ...... ONLY AMIGA MAKES IT POSSIBLE ...... PRESS FIRE TO WRAP ......      ';
 const stars=Array.from({length:130},(_,i)=>[(i*7919%1000)/1000,(i*104729%997)/997,1+i%3]);let W=0,H=0,run=!calm,strip,fs=24,raf=0,T=2600,lastT=0;
 const mk=()=>{const r=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*r;cv.height=H*r;cx.setTransform(r,0,0,r,0,0);fs=W<600?16:24;strip=document.createElement('canvas');strip.width=TXT.length*fs;strip.height=fs+4;const s=strip.getContext('2d');s.font=fs+'px "Press Start 2P",monospace';s.textBaseline='top';const g=s.createLinearGradient(0,0,0,fs);[['#fff',0],['#ffe07d',.3],['#ff9a2e',.55],['#ff4a3d',1]].forEach(x=>g.addColorStop(x[1],x[0]));s.fillStyle='#16307e';s.fillText(TXT,2,3);s.fillStyle=g;s.fillText(TXT,0,1)};
 const copper=(y,h,c)=>{const g=cx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#0000');g.addColorStop(.5,c);g.addColorStop(1,'#0000');cx.fillStyle=g;cx.fillRect(0,y,W,h)};
@@ -265,9 +390,11 @@ const tick=n=>{if(!run)return;T+=Math.min(60,n-lastT);lastT=n;pic(T);raf=request
 const go=()=>{cancelAnimationFrame(raf);$('still').textContent=run?'Pause':'Play';if(run){lastT=performance.now();raf=requestAnimationFrame(tick)}else pic(T)};
 $('still').onclick=()=>{run=!run;go()};const ro=new ResizeObserver(()=>{mk();pic(T)});ro.observe(cv);document.fonts?.load('24px "Press Start 2P"').then(()=>{mk();pic(T)}).catch(()=>{});
 const vis=new IntersectionObserver(e=>{if(!e[0].isIntersecting)cancelAnimationFrame(raf);else go()});vis.observe(cv);
-const start=d=>{let s=d;if(!s?.b)try{s=JSON.parse(localStorage.getItem('minimig-cfg'))}catch(e){}
- try{b=load(un(s.b)).b;base=un(s.base);len=s.len;pg=s.pg|0;$('slot').value=s.slot;say('Your last setup is still here. Open a cfg or pick a preset to start again.')}
- catch(e){b=setAll(blank(),P[0][2]);base=b.slice();len=SIZE;pg=0;$('slot').value='0';say('Open the Minimig.cfg from your card, or start from a preset.')}
+const start=d=>{let s=d;if(!s?.b&&!s?.now)try{s=JSON.parse(localStorage.getItem('minimig-cfg'))}catch(e){}
+ if(s?.b)s={now:'mini',mini:s};   /* kept by an older version of this page */
+ let found=0;for(const k in MACH)try{const x=s[k],m=MACH[k];if(x){park[k]={b:m.load(un(x.b)).b,base:un(x.base),len:x.len,pg:Math.min(x.pg|0,m.PG.length-1),slot:x.slot,past:[],next:[]};found++}}catch(e){}
+ M=MACH[s?.now]||MINI;wear(park[M.key]||fresh(M));
+ say(found?'Your last setup is still here. Open a cfg or pick a preset to start again.':'Open the cfg from your card, or start from a preset.');
  draw()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start({});
 }
