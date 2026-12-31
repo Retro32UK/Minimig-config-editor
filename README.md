@@ -38,6 +38,10 @@ Nothing you open is uploaded: it all happens in your browser. The only thing it 
 - Which disk is in a floppy drive is not kept in the config file: choose it on the MiSTer.
 - The file layout comes from the [MiSTer source code](https://github.com/MiSTer-devel/Main_MiSTer). This is not an official MiSTer tool.
 
+## Licence
+
+[GPL-3.0-or-later](LICENSE), the same as RetroBench32. Use it, change it and pass it on, under the same licence.
+
 ## Thanks
 
 Made with [Claude Code](https://claude.com/claude-code) for Karl @ [Retro32](https://www.retro32.com).
