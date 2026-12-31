@@ -2,6 +2,8 @@
 
 A web based editor for the `Minimig.cfg` files of the Amiga core on MiSTer FPGA and MiSTer Pi. No hex editor needed.
 
+**[Use it now, in your browser](https://copperline.retro32.com/Minimig-Config-Editor/)**
+
 ![The editor, with the RetroBench32 preset](pictures/editor.png)
 
 ## Why it exists
@@ -14,13 +16,13 @@ It started with one hand-made config file for a MiSTer Pi. That scored **245** a
 
 ## Using it
 
-1. Download [index.html](index.html) and open it in a browser. It is one file, and needs no installing.
+1. Open the [live version](https://copperline.retro32.com/Minimig-Config-Editor/). Or download [index.html](index.html) and open that in a browser: it is one file, and needs no installing.
 2. Open the `Minimig.cfg` from the `config` folder of your card, or start from a preset.
 3. Change what you like. The menu on the left is laid out like the one on the MiSTer: click a line, or use the arrow keys.
 4. Save, and copy the file into the `config` folder. Keep a copy of any file it replaces.
 5. `Minimig.cfg` loads by itself when the core starts. `Minimig1.cfg` to `Minimig9.cfg` are under F12, Load configuration.
 
-Nothing you open is uploaded: it all happens in your browser. The only thing it loads from elsewhere is its fonts, from Google.
+The config files you open are not uploaded: it all happens in your browser. The editor loads its fonts from Google, and nothing else from elsewhere. On the live version, Cloudflare adds a visitor counter.
 
 ## What it does
 
