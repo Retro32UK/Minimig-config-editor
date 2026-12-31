@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minimig config editor</title>
+<meta name="claude:search" content="An editor for the Minimig.cfg files of the Amiga core on MiSTer FPGA and MiSTer Pi. Open a cfg or start from a preset, choose processor, memory, chipset, drives, video and sound, see the MiSTer menu live, and save the finished file. Styled like a 1990s Amiga demo with copper bars, stars and a sine scroller. Also known as a MiSTer Amiga config generator.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Exo+2:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#070b2a;--deep:#040617;--pan:#101a4c;--line:#3357b8;--ink:#fff;--soft:#b9ccff;--gold:#ffce3d;--red:#ff4a3d;--sky:#5fb0ff;--ok:#7fe3a0;--px:"Press Start 2P",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html{background:#0b1244}body{margin:0;color-scheme:dark;background:linear-gradient(#040617,#0b1244 40rem,#2a1250) fixed;color:var(--ink);font:16px/1.5 "Exo 2",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+header{position:relative;background:#000;border-bottom:3px solid var(--line)}
+#demo{display:block;width:100%;height:clamp(190px,25vw,270px)}
+header h1{position:absolute;left:0;right:0;top:clamp(62px,4vw,66px);margin:0;text-align:center;font:400 clamp(17px,3.3vw,38px)/1.35 var(--px);font-variant-ligatures:none;text-shadow:0 .1em 0 #16307e,0 .2em 0 #0a1747;padding-inline:12px}
+#still{position:absolute;right:10px;top:10px;font-size:14px;background:#000a;border:1px solid var(--line);min-height:44px;padding:0 14px}
+.bar{position:sticky;top:0;z-index:5;background:#0b1140;border-bottom:1px solid var(--line)}
+.bar .w{display:flex;flex-wrap:wrap;gap:8px;padding-block:10px;align-items:center}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--pan);font-weight:600}
+.btn:hover{background:#1c2d78}.btn:disabled{opacity:.4;cursor:default}
+.go{background:var(--gold);color:#1a1200;border-color:var(--gold);font-weight:800}.go:hover{background:#ffe07d}
+.bar select{min-height:44px;background:var(--deep);border:1px solid var(--line);padding:0 10px;font-size:16px;max-width:100%}
+.sp{flex:1}
+#say{margin:0;padding-block:12px 0;min-height:36px;color:var(--soft)}#say.bad{color:#ff9d94;font-weight:600}
+h2{font:800 22px/1.2 "Exo 2",sans-serif;margin:0 0 12px}
+.pre{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;margin-block:10px 22px}
+.pre button{padding:6px 8px;background:var(--pan);border:1px solid var(--line);min-height:58px;line-height:1.2;font-weight:600}
+.pre button:hover{background:#1c2d78}.pre button[aria-pressed=true]{background:#fff;color:#0b1244}
+main{display:grid;grid-template-columns:minmax(0,470px) minmax(0,1fr);gap:28px;align-items:start;padding-bottom:40px}
+.left{position:sticky;top:80px;display:grid;gap:20px}
+.crt{background:#000;padding:14px;border:1px solid var(--line);container-type:inline-size}
+.osd{display:grid;grid-template-columns:2em minmax(0,1fr);font:400 calc((100cqw - 4px)/34)/2 var(--px);background:#121a68;border:2px solid #7d9bff}
+.osd .t{writing-mode:vertical-rl;transform:rotate(180deg);background:#7d9bff;color:#070b2a;text-align:center;line-height:2em;white-space:nowrap}
+.osd button{display:block;width:100%;border:0;background:none;text-align:left;font:inherit;padding:0;white-space:pre;overflow:hidden;height:2em}
+.osd button:hover{background:#2a3aa0}.osd button:focus{background:#fff;color:#121a68;outline:0}.osd i{display:block;height:1em}
+.hint{font-size:14px;color:var(--soft);margin:8px 0 0}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.tabs button{min-height:44px;padding:0 16px;background:none;border:0;border-bottom:4px solid var(--line);font-weight:600}
+.tabs [aria-selected=true]{border-color:var(--gold);background:var(--pan)}
+.f{padding:14px 0;border-top:1px solid #2a4290}
+.f>b,.f>label{display:block;font-weight:800;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;padding:4px 13px;background:var(--deep);border:1px solid var(--line)}
+.seg button:hover:not(:disabled){background:#1c2d78}.seg [aria-pressed=true]{background:var(--sky);color:#04103a;border-color:var(--sky);font-weight:800}
+.seg button:disabled{opacity:.35;cursor:not-allowed}
+.f p{margin:8px 0 0;color:var(--soft);font-size:15px}
+input[type=text]{width:100%;min-height:44px;background:var(--deep);border:1px solid var(--line);padding:0 12px;font-size:16px}
+.chk{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.chk li{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#4d1630;border:1px solid var(--red);padding:10px 12px;font-size:15px}
+.chk .tip{background:var(--pan);border-color:var(--line)}.chk .good{background:#0e3b35;border-color:var(--ok)}
+.chk button{flex:none;min-height:44px;padding:0 14px;background:#fff;color:#0b1244;border:0;font-weight:800}
+.bbs{background:#1c49c9;border-block:3px solid #fff;padding-block:26px}.bbs .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) auto;gap:24px;align-items:center}
+.bbs h2{font:400 clamp(18px,2.2vw,26px)/1.3 var(--px);margin-bottom:8px}.bbs p{margin:0}
+.term{container-type:inline-size;background:#000;border:2px solid #fff;padding:16px;color:#7fe3a0}.term p{font:400 clamp(10px,3.7cqw,17px)/2 var(--px);white-space:nowrap}.term b{font-weight:400;color:var(--gold)}
+.term i{display:inline-block;width:1em;height:1em;margin-left:.4em;background:#7fe3a0;vertical-align:-.1em;animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}@media(prefers-reduced-motion:reduce){.term i{animation:none}}
+@media(max-width:860px){.bbs .w{grid-template-columns:minmax(0,1fr)}}
+.low{background:var(--deep);border-top:3px solid var(--line);padding-block:36px}
+.low .w{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}
+.tree{margin:0;padding:0;list-style:none}.tree li{padding:10px 0;border-top:1px solid #2a4290}.tree b{display:block;overflow-wrap:anywhere;color:var(--gold)}.tree span{color:var(--soft);font-size:15px}
+ol{margin:0;padding-left:1.3em}ol li{padding:4px 0}
+#hex{font:14px/1.7 ui-monospace,Consolas,monospace;overflow-x:auto;background:#000;border:1px solid var(--line);padding:12px;margin:0}
+#hex b{color:#000;background:var(--gold)}#hex em{color:var(--sky);font-style:normal}
+.wide{grid-column:1/-1}
+footer{background:#000;padding-block:22px;color:var(--soft);font-size:15px}footer a{color:var(--sky)}
+.drop::after{content:"Drop your Minimig.cfg";position:fixed;inset:12px;z-index:9;display:grid;place-items:center;background:#070b2aee;border:4px dashed var(--gold);font:clamp(14px,3vw,28px) var(--px)}
+@media(max-width:1000px){.pre{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}@media(max-width:480px){.pre{grid-template-columns:repeat(3,minmax(0,1fr))}.pre button{font-size:15px;padding:6px 4px}}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.left{position:static}.bar{position:static}.low .w{grid-template-columns:minmax(0,1fr)}.sp{display:none}}
+</style></head><body>
+<header><canvas id="demo" aria-hidden="true"></canvas><h1>Minimig config editor</h1><button id="still" type="button">Pause</button></header>
+<div class="bar"><div class="w">
+<button class="btn" id="open" type="button">Open a cfg</button><input id="file" type="file" accept=".cfg,.CFG" hidden>
+<button class="btn" id="undo" type="button">Undo</button><button class="btn" id="redo" type="button">Redo</button>
+<span class="sp"></span>
+<label for="slot">Save as</label><select id="slot"></select>
+<button class="btn go" id="save" type="button">Save the file</button></div></div>
+<div class="w"><p id="say" role="status"></p>
+<section aria-label="Presets"><div class="pre" id="pre"></div></section>
+<main>
+<div class="left"><div><div class="crt"><div class="osd"><div class="t" id="ot"></div><div id="osd"></div></div></div><p class="hint">Laid out like the menu of the MiSTer. Click a line to change it, or use the arrow keys.</p></div>
+<div><h2>Checks</h2><ul class="chk" id="chk"></ul></div></div>
+<div><div class="tabs" role="tablist" id="tabs"></div><div id="form"></div></div>
+</main></div>
+<section class="bbs" aria-label="Retro32 BBS"><div class="w"><div><h2>Retro32 BBS</h2><p>While your disks load: call the board. No modem needed, any telnet program will do, on your PC or your Amiga.</p></div>
+<div class="term"><p>ATDT <b id="addr">bbs.retro32.com:1337</b></p><p>CONNECT 1337<i></i></p></div><button class="btn go" id="copy" type="button">Copy the address</button></div></section>
+<div class="low"><div class="w">
+<section><h2>What goes on the card</h2><ul class="tree" id="tree"></ul></section>
+<section><h2>Using it</h2><ol><li>Copy the saved file into the <b>config</b> folder of the card. Keep a copy of any file it replaces.</li><li>Eject the card properly, put it back and start the Minimig core.</li><li id="how"></li><li>Press F12, choose a disk for df0, and reset.</li></ol>
+<p class="hint">Made for MiSTer FPGA and MiSTer Pi with up to date software. MiST and SiDi use another kind of file. Nothing you open here is uploaded: it all happens in your browser.</p></section>
+<section class="wide"><h2>Under the bonnet</h2><pre id="hex" tabindex="0"></pre><p class="hint">The bytes your settings live in. Gold ones differ from the file or preset you started from. Everything the editor doesn't know is left as it was.</p></section>
+</div></div>
+<footer><div class="w">Made with <a href="https://claude.com/claude-code">Claude Code</a> for Karl @ <a href="https://www.retro32.com">Retro32</a>. File layout from the <a href="https://github.com/MiSTer-devel/Main_MiSTer">MiSTer source code</a>. Not an official MiSTer tool. Kickstart ROMs are copyrighted and not included.</div></footer>
+<script>
+/*CORE*/
+const SIZE=7284,OLD=3100,ID='MNMGCFG0',HD=[1046,2072,3098,4124],O={e2:10,kick:12,label:1004,e1:1036,mem:1038,chip:1039,drives:1041,speed:1040,ide:1043,scan:1044,audio:1045,cpu:5150,fire:5151,info:5152,cd32:5216,cdtv:6242,eth:7268,port:7272,ext:7276,snac:7280};
+const HOME='games/Amiga/',enc=new TextEncoder(),dec=new TextDecoder();
+const str=(b,at,n)=>{let e=at;while(e<at+n&&b[e])e++;return dec.decode(b.slice(at,e))};
+const put=(b,at,n,s)=>{b.fill(0,at,at+n);let u=enc.encode(s);if(u.length>n-1){let k=n-1;while(k&&(u[k]&0xc0)==0x80)k--;u=u.slice(0,k)}b.set(u,at)};
+const ext=b=>(b[O.e1]|b[O.e1+1]<<8|b[O.e2]<<16|b[O.e2+1]<<24)>>>0;
+const setExt=(b,v)=>{b[O.e1]=v;b[O.e1+1]=v>>>8;b[O.e2]=v>>>16;b[O.e2+1]=v>>>24};
+const bits=(at,mask,sh)=>({g:b=>(b[at]&mask)>>sh,s:(b,v)=>{b[at]=b[at]&~mask|v<<sh&mask}});
+const xb=(mask,sh)=>({g:b=>((ext(b)&mask)>>>0)/2**sh,s:(b,v)=>setExt(b,(ext(b)&~mask|v*2**sh)>>>0)});
+const byte=at=>({g:b=>b[at],s:(b,v)=>{b[at]=v}});
+const big=b=>(b[O.cpu]&2)&&(b[O.cpu]&0x23)!=0x23;          /* a processor with a 32 bit address bus */
+const cpu={g:b=>{const c=b[O.cpu];return (c&3)<2?c&3:(c&0x23)==0x23?0x23:(c&3)==3?3:c&0xe3},s:(b,v)=>{b[O.cpu]=b[O.cpu]&0x1c|v;if(!big(b)&&fast.g(b)>3)fast.s(b,3)}};
+const fast={g:b=>{const m=b[O.mem],v=m>>4&3|(m&0x80)>>5;return v>5?4:v},s:(b,v)=>{b[O.mem]=b[O.mem]&~0xb0|v<<4&0x30|v<<5&0x80}};
+const cart={g:b=>b[O.mem]&0x40?(ext(b)&0x800000?2:1):0,s:(b,v)=>{b[O.mem]=b[O.mem]&~0x40|(v?0x40:0);setExt(b,v==2?ext(b)|0x800000:ext(b)&~0x800000)}};
+const kick={g:b=>str(b,O.kick,992),s:(b,v)=>{const x=exr.g(b);put(b,O.kick,992,v);exr.s(b,x)}};
+const exr={g:b=>{const k=enc.encode(str(b,O.kick,992)).length+1;return k>990?'':str(b,O.kick+k,992-k)},s:(b,v)=>{const k=enc.encode(str(b,O.kick,992)).length+1;if(k<991)put(b,O.kick+k,992-k,v)}};
+const path=(at,n)=>({g:b=>str(b,at,n),s:(b,v)=>put(b,at,n,v)});
+const oo=[[0,'Off'],[1,'On']];
+const F=[
+{id:'cpu',p:0,n:'Processor',o:'CPU',...cpu,v:[[0,'68000','The A500 and A600, cycle exact. Best for old games and demos.'],[1,'68010','A 68010. Few things need one.'],[0x23,'68EC020','A stock A1200, cycle exact. Best for AGA games.'],[3,'68020 Max','A 68020 at full speed.'],[0x62,'68EC030 40MHz','Like a real 40 MHz card, without the memory management unit.'],[0xa2,'68EC030 50MHz','Like a real 50 MHz card, without the memory management unit.'],[0x22,'68EC030 Max','Full speed, without the memory management unit.'],[0x42,'68030 40MHz','Like a real 40 MHz card. For games that go wrong on anything faster.'],[0x82,'68030 50MHz','Like a real 50 MHz card.'],[2,'68030 Max','Full speed. The one for Workbench, RTG and benchmarks. No FPU.']]},
+{id:'chip',p:0,n:'Chipset',o:'Chipset',...bits(O.chip,0x1c,2),v:[[0,'OCS-A500','The first chips: A500 and A2000.'],[1,'OCS-A1000','The first chips, as in an A1000.'],[2,'ECS','A500 Plus, A600 and A3000.'],[6,'AGA','A1200, A4000 and CD32.']]},
+{id:'cram',p:0,n:'Chip RAM',o:'ChipRAM',...bits(O.mem,3,0),v:[[0,'512K'],[1,'1M'],[2,'1.5M'],[3,'2M']]},
+{id:'fram',p:0,n:'Fast RAM',o:'FastRAM',...fast,v:[[0,'none'],[1,'2M'],[2,'4M'],[3,'8M'],[4,'256M'],[5,'384M']],off:(b,v)=>v>3&&!big(b),h:'256M and 384M need a 68020 Max, 68EC030 or 68030. The size does not change the speed.'},
+{id:'sram',p:0,n:'Slow RAM',o:'SlowRAM',...bits(O.mem,12,2),v:[[0,'none'],[1,'512K'],[2,'1M'],[3,'1.5M']],h:'The trapdoor memory of an A500. Some old games and demos want 512K of it.'},
+{id:'kick',p:0,n:'Kickstart ROM',o:'ROM',t:1,...kick,ph:'games/Amiga/A1200.rom',h:'Where it is on the card. Just the file name will do if it is in games/Amiga.'},
+{id:'exr',p:0,n:'Extended ROM',o:'Ext.ROM',t:1,...exr,ph:'none',h:'Only for a CD32 or CDTV with its ROM in two files.'},
+{id:'cart',p:0,n:'Cartridge',o:'Cartridge',...cart,v:[[0,'Off'],[1,'HRTmon','Needs HRTMON.ROM in games/Amiga. F11 starts it.'],[2,'Action Replay','Needs AR5.ROM in games/Amiga. F11 freezes the Amiga.']]},
+{id:'joy',p:0,n:'Joystick',o:'Joystick',...bits(O.fire,6,1),v:[[0,'Digital'],[1,'Analog'],[2,'CD32','A CD32 pad with all its buttons.']]},
+{id:'nflop',p:1,n:'Floppy drives',o:'Floppies',g:b=>b[O.drives]==4?0:b[O.drives]+1,s:(b,v)=>{b[O.drives]=v?v-1:4},v:[[0,'0'],[1,'1'],[2,'2'],[3,'3'],[4,'4']],h:'Which disk is in a drive is not kept in the file: choose it on the MiSTer.'},
+{id:'turbo',p:1,n:'Floppy turbo',o:'FDD Turbo',...bits(O.speed,1,0),v:oo,h:'Loads faster. Turn it off if a disk does not load.'},
+{id:'ide',p:1,n:'Hard drives (IDE)',o:'IDE',...bits(O.ide,1,0),v:[[0,'Disabled'],[1,'Enabled']]},
+{id:'fide',p:1,n:'Fast IDE',o:'Fast-IDE',g:b=>b[O.ide]&0x20?0:1,s:(b,v)=>{b[O.ide]=b[O.ide]&~0x20|(v?0:0x20)},v:oo,h:'Works with a 68020 or better.'},
+...['Primary master','Primary slave','Secondary master','Secondary slave'].flatMap((n,i)=>[{id:'hd'+i,p:1,n,o:['Pri.Mast.','Pri.Slave','Sec.Mast.','Sec.Slave'][i],...byte(HD[i]),v:[[0,'Disabled'],[1,'Fixed/HDD'],[2,'Removable/CD']],show:b=>b[O.ide]&1},{id:'hf'+i,p:1,n:n+' image',o:' ',t:1,...path(HD[i]+2,1024),ph:'games/Amiga/Workbench.hdf',show:b=>b[O.ide]&1&&b[HD[i]]}]),
+{id:'cd32',p:1,n:'CD32 drive',o:'CD32',...byte(O.cd32),v:[[0,'Disabled'],[1,'Enabled']]},
+{id:'cf32',p:1,n:'CD32 disc image',o:' ',t:1,...path(O.cd32+2,1024),ph:'games/Amiga/Game.chd',show:b=>b[O.cd32]},
+{id:'cdtv',p:1,n:'CDTV drive',o:'CDTV',...byte(O.cdtv),v:[[0,'Disabled'],[1,'Enabled']]},
+{id:'cftv',p:1,n:'CDTV disc image',o:' ',t:1,...path(O.cdtv+2,1024),ph:'games/Amiga/Game.cue',show:b=>b[O.cdtv]},
+{id:'cdsp',p:1,n:'CD speed',o:'CD speed',...xb(0x600000,21),v:[[0,'Original'],[1,'2x'],[2,'4x'],[3,'Max Speed']],show:b=>b[O.cd32]||b[O.cdtv]},
+{id:'tv',p:2,n:'TV standard',o:'TV Std.',...bits(O.chip,2,1),v:[[0,'PAL','50 Hz. Most European games and demos.'],[1,'NTSC','60 Hz.']]},
+{id:'fx',p:2,n:'Scandoubler effect',o:'Scandoub.',...bits(O.scan,7,0),v:[[0,'Off'],[1,'HQ2x'],[2,'CRT 25%'],[3,'CRT 50%'],[4,'CRT 75%']]},
+{id:'area',p:2,n:'Video area by',o:'Area by',...bits(O.scan,0xc0,6),v:[[0,'Blank'],[1,'Blank+']]},
+{id:'ar',p:2,n:'Aspect ratio',o:'Aspect',...bits(O.scan,0x30,4),v:[[0,'Original'],[1,'Full Screen'],[2,'Custom 1'],[3,'Custom 2']],h:'The custom ones need custom_aspect_ratio in MiSTer.ini.'},
+{id:'pix',p:2,n:'Pixel clock',o:'Pixel Clk',...xb(0x400,10),v:[[0,'28MHz'],[1,'Adaptive']]},
+{id:'scale',p:2,n:'Scaling',o:'Scaling',...xb(0x3800,11),v:[[0,'Normal'],[1,'V-Integer'],[2,'HV-Integer-'],[3,'HV-Integer+'],[4,'HV-Integer']]},
+{id:'rtg',p:2,n:'RTG upscaling',o:'RTG Scale',...xb(0x4000,14),v:[[0,'Normal'],[1,'HV-Integer']]},
+{id:'mix',p:2,n:'Stereo mix',o:'Stereo',...bits(O.audio,3,0),v:[[0,'0%','Hard left and right, as on a real Amiga.'],[1,'25%'],[2,'50%','Easier on headphones.'],[3,'100%','Mono.']]},
+{id:'filt',p:2,n:'Audio filter',o:'Filter',...xb(0x18000,15),g:b=>{const v=(ext(b)&0x18000)>>15;return v<2?0:v},v:[[0,'Auto(LED)','Follows the power light, as on a real Amiga.'],[2,'Off'],[3,'On']]},
+{id:'model',p:2,n:'Filter model',o:'Model',...xb(0x20000,17),v:[[0,'A500','A warmer sound.'],[1,'A1200','A clearer sound.']]},
+{id:'pwm',p:2,n:'Paula output',o:'Paula Out',...xb(0x40000,18),v:[[0,'Normal'],[1,'PWM']]},
+{id:'dsnd',p:2,n:'Drive sounds',o:'Drv Sound',...xb(0x180000,19),v:[[0,'Off'],[1,'Quiet'],[2,'Normal'],[3,'Loud']],h:'Click click whirr. Needs drivesounds.bin in games/Amiga.'},
+{id:'port',p:3,n:'User port',o:'User Port',...byte(O.port),v:[[0,'MT32-Pi'],[1,'MiSTer Floppy'],[2,'SNAC Joy 1'],[3,'SNAC Joy 2']]},
+...[0,1,2,3].map(i=>({id:'xd'+i,p:3,n:'df'+i+' is',o:'df'+i,...byte(O.ext+i),v:[[0,'A disk image'],[1,'Real drive 0/A'],[2,'Real drive 1/B'],[3,'Real drive 2'],[4,'Real drive 3']],show:b=>b[O.port]==1&&i<(b[O.drives]==4?0:b[O.drives]+1)})),
+{id:'snac',p:3,n:'SNAC autofire',o:'Autofire',...byte(O.snac),g:b=>b[O.snac]%3,v:[[0,'Off'],[1,'Slow'],[2,'Fast']],show:b=>b[O.port]>1},
+{id:'swap',p:3,n:'Swap joysticks',o:'Joy Swap',...bits(O.fire,8,3),v:oo},
+{id:'eth',p:3,n:'Ethernet (A2065)',o:'Ethernet',...byte(O.eth),v:[[0,'Off'],[1,'eth0','Shares the network socket of the MiSTer.'],[2,'eth1','A second network adapter.'],[3,'macvlan','Its own address on your network.'],[4,'tap0','A private network, also for Wi-Fi.']],h:'The Amiga needs a driver for an A2065 and a TCP/IP stack.'},
+{id:'label',p:3,n:'Name in the MiSTer list',o:'Name',t:1,max:26,...path(O.label,32),ph:'My fast A1200',h:'Shown under Load configuration. Up to 26 characters.'}];
+const by=Object.fromEntries(F.map(f=>[f.id,f]));
+const info=b=>{const c=['000','010','030','020'][b[O.cpu]&3],k=['OCS-A500','OCS-A1000','ECS','---','---','---','AGA','---'][b[O.chip]>>2&7],nm=(id)=>by[id].v.find(x=>x[0]==by[id].g(b))[1];
+ let s=`${c}/${k}/${b[O.chip]&2?'N':'P'}${b[O.ide]&1&&HD.some(h=>b[h])?'/HD':''} ${nm('cram')}`;if(fast.g(b))s+='+'+nm('fram');if(by.sram.g(b))s+='+'+nm('sram');if(cart.g(b))s+=cart.g(b)==2?' AR':' HRT';
+ return s+'\n'+kick.g(b).split('/').pop()};
+const blank=()=>{const b=new Uint8Array(SIZE);b.set(enc.encode(ID));b[O.speed]=1;return b};
+const setAll=(b,o)=>{for(const k in o)by[k].s(b,o[k]);return b};
+const load=u=>{
+ if(u.length>=8&&dec.decode(u.slice(0,8))!=ID)throw Error(dec.decode(u.slice(0,200)).includes('[MINIMIG')?'That is a MiST or SiDi file. This editor is for MiSTer.':'That is not a MiSTer Minimig configuration file.');
+ if(u.length<O.cpu+2&&u.length!=OLD)throw Error('That file is too short to be a Minimig configuration.');
+ if(u.length>SIZE)throw Error('That file is longer than any version this editor knows. It has not been changed.');
+ const b=new Uint8Array(SIZE);b.set(u);let len=u.length;
+ if(len==OLD){b.fill(0,HD[2]);b[O.cpu]=u[3098];b[O.fire]=u[3099];len=SIZE}
+ if(b[O.drives]>4)throw Error('The floppy setting in that file is damaged. MiSTer would refuse it too.');
+ if(![0x42,0x82,0x62,0xa2].includes(b[O.cpu]&0xe3))b[O.cpu]&=~0xc0;
+ if((b[O.mem]&0xa0)==0xa0)b[O.mem]&=~0x30;
+ return{b,len}};
+const finish=(b,len)=>{const o=b.slice();put(o,O.info,64,info(o));if(o.slice(len).some(x=>x))len=SIZE;return o.slice(0,len)};
+/* a zip with one stored file, for claude.ai: a page there may not save a .cfg */
+const crc=u=>{let c=~0;for(const x of u){c^=x;for(let k=0;k<8;k++)c=c>>>1^(c&1?0xedb88320:0)}return ~c>>>0};
+const zip=(name,u)=>{const n=enc.encode(name),d=new Date(),t=d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1,dt=(d.getFullYear()-1980)<<9|(d.getMonth()+1)<<5|d.getDate(),le=(...a)=>a.flatMap(([v,k])=>Array.from({length:k},(_,i)=>v>>>8*i&255)),
+ head=[[20,2],[0,2],[0,2],[t,2],[dt,2],[crc(u),4],[u.length,4],[u.length,4],[n.length,2],[0,2]],a=le([0x04034b50,4],...head),c=le([0x02014b50,4],[20,2],...head,[0,2],[0,2],[0,2],[0,4],[0,4]),at=a.length+n.length+u.length;
+ return new Uint8Array([...a,...n,...u,...c,...n,...le([0x06054b50,4],[0,4],[1,2],[1,2],[c.length+n.length,4],[at,4],[0,2])])};
+/*END*/
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const game={cd32:0,cdtv:0,ide:0,nflop:1,exr:'',cart:0};
+const P=[
+['RetroBench32 fastest','68030 Max, AGA, 2M + 384M',{...game,cpu:2,chip:6,cram:3,fram:5,sram:0,tv:0,turbo:1,joy:0,kick:HOME+'A1200.rom',label:'RetroBench32 fastest'}],
+['Workbench','68030 Max, AGA, hard drive',{...game,cpu:2,chip:6,cram:3,fram:5,sram:0,turbo:1,joy:0,ide:1,fide:1,hd0:1,hf0:HOME+'Workbench.hdf',kick:HOME+'A1200.rom',label:'Workbench'}],
+['A500','68000, OCS, 512K',{...game,cpu:0,chip:0,cram:0,fram:0,sram:0,joy:0,kick:HOME+'A500.rom',label:'A500'}],
+['A500 with trapdoor','68000, ECS, 512K + 512K',{...game,cpu:0,chip:2,cram:0,fram:0,sram:1,joy:0,kick:HOME+'A500.rom',label:'A500 with trapdoor RAM'}],
+['A600','68000, ECS, 1M',{...game,cpu:0,chip:2,cram:1,fram:0,sram:0,joy:0,kick:HOME+'A600.rom',label:'A600'}],
+['A1200','68EC020, AGA, 2M',{...game,cpu:0x23,chip:6,cram:3,fram:0,sram:0,joy:0,kick:HOME+'A1200.rom',label:'A1200'}],
+['A1200 for games','68EC020, AGA, 2M + 8M',{...game,cpu:0x23,chip:6,cram:3,fram:3,sram:0,joy:0,kick:HOME+'A1200.rom',label:'A1200 for games'}],
+['CD32','68EC020, AGA, CD drive',{...game,cpu:0x23,chip:6,cram:3,fram:0,sram:0,joy:2,cd32:1,nflop:0,kick:HOME+'CD32.rom',exr:HOME+'CD32_ext.rom',label:'CD32'}],
+['CDTV','68000, ECS, 1M, CD drive',{...game,cpu:0,chip:2,cram:1,fram:0,sram:0,joy:0,cdtv:1,kick:HOME+'CDTV.rom',exr:HOME+'CDTV_ext.rom',label:'CDTV'}]];
+const PG=[['System','System'],['Drives','CD & HDD'],['Video and sound','Audio & Video'],['Ports and name','Ports & name']];
+let b,base,len=SIZE,pg=0,past=[],next=[],typing='',line=0;
+const say=(t,bad)=>{$('say').textContent=t;$('say').className=bad?'bad':''};
+const b64=u=>btoa(String.fromCharCode(...u.subarray(0,4000))+String.fromCharCode(...u.subarray(4000))),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt());
+const state=()=>({b:b64(b),base:b64(base),len,pg,slot:$('slot').value});
+const keep=()=>{try{localStorage.setItem('minimig-cfg',JSON.stringify(state()))}catch(e){}window.claude?.hot?.snapshot?.(state)};
+const shown=()=>F.filter(f=>f.p==pg&&(!f.show||f.show(b)));
+const lab=f=>{if(f.t){const s=f.g(b);return (s.startsWith(HOME)?s.slice(HOME.length):s)||'<none>'}const o=f.v.find(x=>x[0]==f.g(b));return o?o[1]:'?'};
+const change=(fn,key='')=>{if(!key||key!=typing){past.push(b.slice());if(past.length>200)past.shift()}typing=key;next=[];b=b.slice();fn(b)};
+const setv=(f,v)=>{change(x=>f.s(x,v));draw()};
+const step=(f,d)=>{if(f.t){$('i-'+f.id)?.focus();return}const v=f.v.filter(x=>!f.off?.(b,x[0])),i=v.findIndex(x=>x[0]==f.g(b));setv(f,v[(i+d+v.length)%v.length][0])};
+const osd=focus=>{const L=shown(),r=L.map((f,i)=>`<button type="button" data-i="${i}" tabindex="${i==line?0:-1}">${esc(f.o.trim()?' '+f.o.padEnd(9)+': '+lab(f).slice(0,20):'   '+lab(f).slice(0,28))}</button>`);
+ $('ot').textContent=PG[pg][1];$('osd').innerHTML='<i></i>'+r.join('')+'<i></i>'+'<i></i><i></i>'.repeat(Math.max(0,12-L.length));if(focus)$('osd').querySelector(`[data-i="${line}"]`)?.focus({preventScroll:true})};
+const checks=()=>{const c=[],k=kick.g(b),kn=k.split('/').pop().toLowerCase(),g=id=>by[id].g(b),add=(t,fix,n,tip)=>c.push([t,fix,n,tip]);
+ if(!k)add('No Kickstart chosen. The Amiga cannot start without one.',{kick:HOME+(g('chip')==6?'A1200.rom':g('chip')==2?'A600.rom':'A500.rom')},'Fill in');
+ if(g('chip')==6&&/500|600|1\.3|13|2\.0|cdtv/.test(kn))add('AGA needs Kickstart 3.0 or newer. This ROM looks like an older one.',{kick:HOME+'A1200.rom'},'A1200.rom');
+ if(g('chip')!=6&&/a1200|cd32/.test(kn))add('This Kickstart is for AGA, but the chipset is older.',{chip:6},'Use AGA');
+ if(g('chip')==6&&(b[O.cpu]&3)<2)add('AGA programs expect at least a 68020.',{cpu:0x23},'68EC020');
+ if(g('chip')==6&&g('cram')<3)add('Every AGA Amiga has 2M of Chip RAM.',{cram:3},'Use 2M');
+ if(g('cd32')&&g('cdtv'))add('CD32 and CDTV are both on. Only one can be.',g('chip')==6?{cdtv:0}:{cd32:0},'Fix');
+ if((g('cd32')||g('cdtv'))&&!g('exr'))add('Unless your ROM is one 1 MB file, the CD drive also needs the extended ROM.',{exr:HOME+(g('cd32')?'CD32_ext.rom':'CDTV_ext.rom')},'Fill in',1);
+ if(!g('ide')&&HD.some(h=>b[h]&&b[h+2]))add('There is a hard drive image, but the hard drives are off.',{ide:1},'Turn on',1);
+ if(g('ide')&&!HD.some(h=>b[h]&&b[h+2]))add('Hard drives are on, but there is no image yet.',{ide:0},'Turn off',1);
+ if(g('ide')&&(b[HD[2]]&&b[HD[2]+2]||b[HD[3]]&&b[HD[3]+2]))add('The secondary drives need IDEFix97 or AtapiMagic on the Amiga.',0,0,1);
+ if(!g('nflop')&&!g('ide')&&!g('cd32')&&!g('cdtv'))add('No floppy, no hard drive, no CD: nothing to start from.',{nflop:1},'Add df0');
+ if(g('rtg')&&!big(b))add('RTG needs a 68030 or 68EC030.',0,0,1);
+ if([0x02,0x22,3].includes(g('cpu')))add('Full speed can be too much for old games. Use 68000 or 68EC020 for those.',0,0,1);
+ return c};
+const form=()=>{$('tabs').innerHTML=PG.map((p,i)=>`<button type="button" role="tab" id="t${i}" aria-selected="${i==pg}">${p[0]}</button>`).join('');
+ $('form').innerHTML=shown().map(f=>{if(f.t)return `<div class="f"><label for="i-${f.id}">${f.n}</label><input type="text" id="i-${f.id}" maxlength="${f.max||400}" placeholder="${f.ph}" value="${esc(f.g(b))}" spellcheck="false" autocomplete="off">${f.h?`<p>${f.h}</p>`:''}</div>`;
+  const v=f.g(b),o=f.v.find(x=>x[0]==v),h=[o?.[2],f.h].filter(Boolean).join(' ');return `<div class="f" role="group" aria-label="${f.n}"><b>${f.n}</b><div class="seg">${f.v.map(x=>`<button type="button" id="o-${f.id}-${x[0]}" data-f="${f.id}" data-v="${x[0]}" aria-pressed="${x[0]==v}"${f.off?.(b,x[0])?' disabled':''}>${x[1]}</button>`).join('')}</div>${h?`<p>${h}</p>`:''}</div>`}).join('')};
+const rest=()=>{const c=checks();$('chk').innerHTML=c.map((x,i)=>`<li class="${x[3]?'tip':''}"><span>${x[0]}</span>${x[1]?`<button type="button" data-c="${i}">${x[2]}</button>`:''}</li>`).join('')+(c.some(x=>!x[3])?'':'<li class="good">Ready to save. Nothing in here stands in its own way.</li>');
+ const s=+$('slot').value,fn='Minimig'+(s||'')+'.cfg',T=[['config/'+fn,'The file you save here']];
+ const file=(p,t)=>{if(p)T.push([p,t])};file(kick.g(b),'Your Kickstart ROM. You need your own.');file(exr.g(b),'Your extended ROM');
+ if(cart.g(b))file(HOME+(cart.g(b)==2?'AR5.ROM':'HRTMON.ROM'),'The cartridge');if(b[O.ide]&1)HD.forEach(h=>b[h]&&file(str(b,h+2,1024),'Hard drive image'));
+ if(b[O.cd32])file(str(b,O.cd32+2,1024),'CD image');if(b[O.cdtv])file(str(b,O.cdtv+2,1024),'CD image');if(by.dsnd.g(b))file(HOME+'drivesounds.bin','The sounds of the floppy drive');if(by.nflop.g(b))T.push([HOME,'Your disks, as ADF files']);
+ $('tree').innerHTML=T.map(x=>`<li><b>${esc(x[0])}</b><span>${x[1]}</span></li>`).join('');
+ $('how').textContent=s?`Press F12, choose Load configuration, then "${str(b,O.label,32)||info(b).split('\n')[0]}".`:'The core loads this setup by itself, because it is the startup configuration.';
+ const out=finish(b,len),was=finish(base,len),row=(n,a,l)=>`<em>${('0x'+a.toString(16).padStart(4,'0'))}</em>  ${Array.from({length:l},(_,i)=>{const h=(out[a+i]??0).toString(16).padStart(2,'0');return out[a+i]!=was[a+i]?`<b>${h}</b>`:h}).join(' ')}  ${n}`;
+ $('hex').innerHTML=[row('the mark every file starts with',0,8),row('more options, second half',O.e2,2),row('more options, first half',O.e1,2),row('memory, chipset, floppy speed, floppy drives',O.mem,4),row('spare, IDE, video, sound',O.mem+4,4),row('processor, joystick',O.cpu,2),row('ethernet',O.eth,1),row('user port, real drives, SNAC',O.port,9)].join('\n')+`\n\n${out.length} bytes. MiSTer will list it as: ${esc(str(out,O.info,64).split('\n')[0])}`;
+ $('undo').disabled=!past.length;$('redo').disabled=!next.length;
+ $('pre').innerHTML=P.map((p,i)=>`<button type="button" id="p${i}" title="${p[1]}" aria-pressed="${Object.entries(p[2]).every(([k,v])=>by[k].g(b)===v)}">${p[0]}</button>`).join('')};
+const draw=()=>{const a=document.activeElement,id=a?.id,inOsd=$('osd').contains(a);line=Math.min(line,shown().length-1);osd(inOsd);form();rest();keep();if(id&&!inOsd)$(id)?.focus({preventScroll:true})};
+const take=(u,name)=>{try{const r=load(u);if(b)past.push(b.slice());next=[];typing='';b=r.b;base=b.slice();len=r.len;const m=/^minimig(\d?)(?: ?\(\d+\))?\.cfg$/i.exec(name||'');if(m)$('slot').value=m[1]||'0';draw();say(`${name} is open. ${info(b).split('\n')[0]}`)}catch(e){say(e.message,1)}};
+$('slot').innerHTML='<option value="0">Startup: Minimig.cfg</option>'+[1,2,3,4,5,6,7,8,9].map(i=>`<option value="${i}">Slot ${i}: Minimig${i}.cfg</option>`).join('');
+$('slot').onchange=()=>{rest();keep()};
+$('open').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];if(f)take(new Uint8Array(await f.arrayBuffer()),f.name);e.target.value=''};
+let depth=0;addEventListener('dragenter',e=>{e.preventDefault();depth++;document.body.classList.add('drop')});addEventListener('dragleave',()=>{if(--depth<=0){depth=0;document.body.classList.remove('drop')}});addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',async e=>{e.preventDefault();depth=0;document.body.classList.remove('drop');const f=e.dataTransfer.files[0];if(f)take(new Uint8Array(await f.arrayBuffer()),f.name)});
+const undo=()=>{if(past.length){next.push(b);b=past.pop();typing='';draw()}},redo=()=>{if(next.length){past.push(b);b=next.pop();typing='';draw()}};
+$('undo').onclick=undo;$('redo').onclick=redo;
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'&&e.target.tagName!='INPUT'){e.preventDefault();e.shiftKey?redo():undo()}});
+$('pre').onclick=e=>{const x=e.target.closest('button');if(!x)return;const p=P[+x.id.slice(1)];change(y=>setAll(y,p[2]));draw();say(p[0]+': '+p[1]+'. Your video, sound and port settings stay as they were.')};
+$('tabs').onclick=e=>{const x=e.target.closest('button');if(x){pg=+x.id.slice(1);line=0;draw()}};
+$('tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){pg=(pg+d+4)%4;line=0;draw();$('t'+pg).focus()}};
+$('form').onclick=e=>{const x=e.target.closest('[data-f]');if(x)setv(by[x.dataset.f],+x.dataset.v)};
+$('form').oninput=e=>{const f=by[e.target.id.slice(2)];change(x=>f.s(x,e.target.value),f.id);osd();rest();keep()};
+$('form').onchange=e=>{const f=by[e.target.id.slice(2)];let v=e.target.value.trim().replace(/\\/g,'/').replace(/^(\/media\/fat)?\/+/,'');if(f.id!='label'&&v&&!v.includes('/'))v=HOME+v;if(v!=f.g(b))change(x=>f.s(x,v),f.id);e.target.value=f.g(b);osd();rest();keep()};
+$('osd').onclick=e=>{const x=e.target.closest('button');if(x){line=+x.dataset.i;x.focus();step(shown()[line],1)}};
+$('osd').onkeydown=e=>{const n=shown().length,m={ArrowDown:1,ArrowUp:-1}[e.key],d={ArrowRight:1,ArrowLeft:-1}[e.key];if(m){line=(line+m+n)%n;osd(1);e.preventDefault()}else if(d){step(shown()[line],d);e.preventDefault()}};
+$('chk').onclick=e=>{const i=e.target.dataset.c;if(i!=null){const fx=checks()[i][1];change(x=>setAll(x,fx));draw()}};
+$('save').onclick=async()=>{const s=+$('slot').value,filename='Minimig'+(s||'')+'.cfg',data=new Blob([finish(b,len)],{type:'application/octet-stream'});
+ try{if(window.claude?.use){const d=await window.claude.use('downloads');if(!d)throw Error('This view cannot save files. Open the page in a browser.');await d.save({filename:filename.replace('.cfg','.zip'),data:new Blob([zip('config/'+filename,finish(b,len))])});say(`Saved as a zip. Unpack it, then copy ${filename} into the config folder of the card.`);return}
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
+ say(`${filename} is saved. Copy it into the config folder of the card.`)}catch(e){say('Not saved. '+(e?.message||'The browser said no.'),1)}};
+$('copy').onclick=async()=>{let ok=1;try{await navigator.clipboard.writeText('bbs.retro32.com:1337')}catch(e){ok=0;getSelection().selectAllChildren($('addr'))}$('copy').textContent=ok?'Copied':'Selected, now copy it';setTimeout(()=>{$('copy').textContent='Copy the address'},2500)};
+/* the demo at the top */
+const cv=$('demo'),cx=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,TXT='WELCOME TO THE MINIMIG CONFIG EDITOR ...... NO HEX EDITORS WERE HARMED IN THE MAKING OF THIS PAGE ...... PICK A PROCESSOR, STUFF IT WITH MEMORY, SAVE THE FILE, FEED IT TO YOUR MISTER ...... REMEMBER WHEN 512K WAS A LOT? ...... BROUGHT TO YOU BY RETRO32 ...... CODE BY CLAUDE CODE ...... CALL THE RETRO32 BBS: BBS.RETRO32.COM PORT 1337 ...... ONLY AMIGA MAKES IT POSSIBLE ...... PRESS FIRE TO WRAP ......      ';
+const stars=Array.from({length:130},(_,i)=>[(i*7919%1000)/1000,(i*104729%997)/997,1+i%3]);let W=0,H=0,run=!calm,strip,fs=24,raf=0,T=2600,lastT=0;
+const mk=()=>{const r=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*r;cv.height=H*r;cx.setTransform(r,0,0,r,0,0);fs=W<600?16:24;strip=document.createElement('canvas');strip.width=TXT.length*fs;strip.height=fs+4;const s=strip.getContext('2d');s.font=fs+'px "Press Start 2P",monospace';s.textBaseline='top';const g=s.createLinearGradient(0,0,0,fs);[['#fff',0],['#ffe07d',.3],['#ff9a2e',.55],['#ff4a3d',1]].forEach(x=>g.addColorStop(x[1],x[0]));s.fillStyle='#16307e';s.fillText(TXT,2,3);s.fillStyle=g;s.fillText(TXT,0,1)};
+const copper=(y,h,c)=>{const g=cx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#0000');g.addColorStop(.5,c);g.addColorStop(1,'#0000');cx.fillStyle=g;cx.fillRect(0,y,W,h)};
+const pic=t=>{const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#02030f');g.addColorStop(1,'#1a1160');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ for(const [x,y,d] of stars){cx.fillStyle=['','#4a5fae','#9db4ff','#fff'][d];cx.fillRect((x*W+W*4-t*d*.02%W)%W,y*H,d>2?2:1.5,d>2?2:1.5)}
+ ['#e8262c','#ff8a1f','#ffce3d','#ffffff','#3f8cff','#7fc4ff'].map((c,i)=>[Math.sin(t*.0011+i*.42),i,c]).sort((a,b)=>Math.cos(t*.0011+a[1]*.42)-Math.cos(t*.0011+b[1]*.42)).forEach(([s,,c])=>copper(H*.5+s*H*.19-13,26,c+'cc'));
+ const L=strip.width,off=(t*.13)%L,y0=H-fs-30;for(let x=0;x<W;x+=4)cx.drawImage(strip,(x+off)%L,0,4,strip.height,x,y0+Math.sin(x*.012+t*.003)*13,4,strip.height)};
+const tick=n=>{if(!run)return;T+=Math.min(60,n-lastT);lastT=n;pic(T);raf=requestAnimationFrame(tick)};
+const go=()=>{cancelAnimationFrame(raf);$('still').textContent=run?'Pause':'Play';if(run){lastT=performance.now();raf=requestAnimationFrame(tick)}else pic(T)};
+$('still').onclick=()=>{run=!run;go()};const ro=new ResizeObserver(()=>{mk();pic(T)});ro.observe(cv);document.fonts?.load('24px "Press Start 2P"').then(()=>{mk();pic(T)}).catch(()=>{});
+const vis=new IntersectionObserver(e=>{if(!e[0].isIntersecting)cancelAnimationFrame(raf);else go()});vis.observe(cv);
+const start=d=>{let s=d;if(!s?.b)try{s=JSON.parse(localStorage.getItem('minimig-cfg'))}catch(e){}
+ try{b=load(un(s.b)).b;base=un(s.base);len=s.len;pg=s.pg|0;$('slot').value=s.slot;say('Your last setup is still here. Open a cfg or pick a preset to start again.')}
+ catch(e){b=setAll(blank(),P[0][2]);base=b.slice();len=SIZE;pg=0;$('slot').value='0';say('Open the Minimig.cfg from your card, or start from a preset.')}
+ draw()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start({});
+}
+</script></body></html>
